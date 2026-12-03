@@ -6,7 +6,7 @@ Fargin Investment er en fiktiv ejendomsinvesteringsplatform. Investorer skal kun
 
 ## Status
 
-Den indledende planlægning og pakkestruktur er oprettet. Applikationens funktioner er endnu ikke implementeret, og appen kan derfor ikke startes endnu.
+Den indledende planlægning og pakkestruktur er oprettet. En minimal Flask-backend kan startes og svarer på `GET /api/health`. En minimal Streamlit-side kan teste forbindelsen til backenden gennem httpx. Database, login og øvrige funktioner er endnu ikke implementeret.
 
 ## Valgte teknologier
 
@@ -23,6 +23,28 @@ Den indledende planlægning og pakkestruktur er oprettet. Applikationens funktio
 Flask, Streamlit og httpx er deklareret i `pyproject.toml`, og pytest og Ruff er deklareret som udviklingsdependencies. SQLite understøttes af Pythons standardbibliotek.
 
 Installer projektets dependencies med `uv sync`. Det opretter et lokalt virtuelt miljø i `.venv/` og bruger versionerne fra `uv.lock`.
+
+## Start backenden lokalt
+
+Efter `uv sync` kan backenden startes fra projektets rodmappe:
+
+```bash
+uv run flask --app backend run --port 5001
+```
+
+Åbn http://127.0.0.1:5001/api/health i browseren. Svaret skal være `{"status":"ok"}`. Endpointet viser, at Flask-appen svarer; det kontrollerer endnu ikke database eller eksterne tjenester.
+
+Stop serveren med `Ctrl+C` i terminalen.
+
+## Start frontenden lokalt
+
+Lad Flask køre, og åbn en anden terminal i projektets rodmappe:
+
+```bash
+uv run python -m streamlit run frontend/main.py
+```
+
+Åbn http://localhost:8501 og tryk på **Test forbindelse**. Når Flask kører på port 5001, vises en bekræftelse. Hvis Flask er stoppet, vises en fejlbesked.
 
 ## Arkitektur
 
