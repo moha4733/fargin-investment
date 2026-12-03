@@ -6,7 +6,7 @@ Fargin Investment er en fiktiv ejendomsinvesteringsplatform. Investorer skal kun
 
 ## Status
 
-Den indledende planlægning og pakkestruktur er oprettet. En minimal Flask-backend kan startes og svarer på `GET /api/health`. En minimal Streamlit-side kan teste forbindelsen til backenden gennem httpx. Database, login og øvrige funktioner er endnu ikke implementeret.
+Den indledende planlægning og pakkestruktur er oprettet. En minimal Flask-backend kan startes og svarer på `GET /api/health`. En minimal Streamlit-side kan teste forbindelsen til backenden gennem httpx. SQLite kan initialiseres med fire tabeller og et fiktivt eksempelprojekt. Login og øvrige funktioner er endnu ikke implementeret.
 
 ## Valgte teknologier
 
@@ -23,6 +23,28 @@ Den indledende planlægning og pakkestruktur er oprettet. En minimal Flask-backe
 Flask, Streamlit og httpx er deklareret i `pyproject.toml`, og pytest og Ruff er deklareret som udviklingsdependencies. SQLite understøttes af Pythons standardbibliotek.
 
 Installer projektets dependencies med `uv sync`. Det opretter et lokalt virtuelt miljø i `.venv/` og bruger versionerne fra `uv.lock`.
+
+## Opret den lokale database
+
+Kør fra projektets rodmappe efter `uv sync`:
+
+```bash
+uv run flask --app backend init-db
+```
+
+Kommandoen opretter `instance/fargin.sqlite`, kører `backend/schema.sql` og indlæser `backend/seed.sql`. Hver udvikler har sin egen lokale database; databasefilen er udelukket fra Git.
+
+Kommandoen kan køres igen uden at slette data eller duplikere eksempelprojektet. Den ændrer ikke eksisterende tabeldefinitioner, hvis schemaet senere ændres.
+
+## Test
+
+```bash
+uv run python -m pytest
+uv run ruff check backend frontend tests
+uv run ruff format --check backend frontend tests
+```
+
+Databasetestene bruger midlertidige databaser og ændrer ikke din lokale database.
 
 ## Start backenden lokalt
 

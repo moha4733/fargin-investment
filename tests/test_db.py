@@ -1,0 +1,89 @@
+import sqlite3
+
+import pytest
+
+from backend import create_app
+from backend.db import get_db
+
+
+# En fixture forbereder en frisk app og midlertidig database til hver test.
+@pytest.fixture
+def app(tmp_path):
+    app = create_app()
+    # tmp_path leveres af pytest, så vores rigtige database ikke berøres.
+    app.config.update(TESTING=True, DATABASE=str(tmp_path / "test.sqlite"))
+    result = app.test_cli_runner().invoke(args=["init-db"])
+    # Exitkode 0 betyder, at kommandoen lykkedes.
+    assert result.exit_code == 0, result.output
+    return app
+
+
+def test_init_db_preserves_existing_data(app):
+    # Kontrollér tabeller og eksempeldata; kør derefter init-db igen.
+    with app.app_context():
+        db = get_db()
+        tables = {
+            row["name"]
+            for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        }
+        assert tables == {"bruger", "projekt", "henvendelse", "projektbillede"}
+        project = db.execute("SELECT * FROM projekt WHERE projekt_id = 1").fetchone()
+        assert project["minimum_ore"] == 25000000
+        assert project["pladser_i_alt"] - project["optagede_pladser"] == 3
+        # Denne ændring skal bevares, når init-db køres igen.
+        db.execute("UPDATE projekt SET optagede_pladser = 6 WHERE projekt_id = 1")
+        db.commit()
+    result = app.test_cli_runner().invoke(args=["init-db"])
+    assert result.exit_code == 0, result.output
+    with app.app_context():
+        rows = get_db().execute("SELECT optagede_pladser FROM projekt").fetchall()
+        assert len(rows) == 1
+        assert rows[0]["optagede_pladser"] == 6
+
+
+def test_connection_lifecycle_and_foreign_keys(app):
+    # app_context giver testen adgang til Flask uden et HTTP-request.
+    with app.app_context():
+        db = get_db()
+        assert get_db() is db
+        assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    # Forbindelsen skal være lukket, når vi forlader app_context.
+    with pytest.raises(sqlite3.ProgrammingError):
+        db.execute("SELECT 1")
+    with app.app_context():
+        assert get_db() is not db
+        assert get_db().execute("PRAGMA foreign_keys").fetchone()[0] == 1
+
+
+def test_constraints_and_inquiry_does_not_reserve_place(app):
+    # Opret testdata, og kontrollér at en henvendelse ikke optager en plads.
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            "INSERT INTO bruger (navn, email, password_hash) VALUES (?, ?, ?)",
+            ("Test", "test@example.com", "test-only-placeholder"),
+        )
+        db.execute("INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (1, 1)")
+        db.commit()
+        assert db.execute("SELECT optagede_pladser FROM projekt").fetchone()[0] == 5
+        # Databasen skal afvise dubletter, ugyldige relationer og værdier.
+        invalid_queries = [
+            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (1, 1)",
+            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (999, 1)",
+            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (1, 999)",
+            "UPDATE projekt SET optagede_pladser = 9 WHERE projekt_id = 1",
+            "UPDATE projekt SET minimum_ore = 0 WHERE projekt_id = 1",
+            "UPDATE bruger SET rolle = 'ukendt' WHERE bruger_id = 1",
+        ]
+        for query in invalid_queries:
+            # Testen består kun, hvis SQLite afviser den ugyldige SQL.
+            with pytest.raises(sqlite3.IntegrityError):
+                db.execute(query)
+            db.rollback()
+
+
+def test_health_still_works(app):
+    # Databaseopsætningen må ikke ødelægge vores eksisterende endpoint.
+    response = app.test_client().get("/api/health")
+    assert response.status_code == 200
+    assert response.json == {"status": "ok"}
