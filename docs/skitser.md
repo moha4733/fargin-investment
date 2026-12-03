@@ -1,11 +1,33 @@
 # Sideskitser
 
-Åbn [de fem klikbare skitser](skitser/fargin-fem-skitser.html) i en browser fra din lokale klon. Brug fanerne øverst til at skifte skærm.
+De fem skærmskitser følger investoren fra login til en henvendelse og viser, hvordan Fargin Investment følger op. Alle projekt- og personoplysninger er fiktive.
 
-1. **Login** viser, hvordan en investor får adgang til projektoversigten.
-2. **Projektoversigt** viser det fiktive Hvidovre-projekt med minimumsinvestering og ledige pladser.
-3. **Projektdetaljer** viser grunden i dag, det planlagte byggeri, afkastscenariet, risici og vilkår for salg af en andel.
-4. **Interesseformular** viser kontaktfelterne og en kvittering efter indsendelse. En henvendelse reserverer ingen plads.
-5. **Adminpanel** viser, hvordan teamet hos Fargin Investment følger op på henvendelser og opdaterer pladsantallet efter godkendelse.
+## 1. Login
 
-Skitserne bruger fiktive oplysninger. Formularer og ændringer fungerer kun i den åbne forhåndsvisning.
+Investoren logger ind med e-mail og adgangskode.
+
+![Login med e-mail og adgangskode](skitser/01-login.png)
+
+## 2. Projektoversigt
+
+Investoren ser projektets minimumsinvestering og antal ledige pladser, før projektet åbnes.
+
+![Oversigt over åbne projekter med Hvidovre-projektet](skitser/02-projektoversigt.png)
+
+## 3. Projektdetaljer
+
+Investoren kan skifte mellem grunden i dag og det planlagte byggeri og læse afkastscenariet, risici og salgsvilkår.
+
+![Hvidovre-projektet med byggeillustration, pladsantal og vilkår](skitser/03-projektdetaljer.png)
+
+## 4. Interesseformular
+
+Investoren sender sine kontaktoplysninger og får en kvittering. Henvendelsen reserverer ingen plads.
+
+![Interesseformular med navn, e-mail og valgfrit telefonnummer](skitser/04-interesseformular.png)
+
+## 5. Adminpanel
+
+Teamet hos Fargin Investment følger op på henvendelserne og opdaterer først pladsantallet efter godkendelse.
+
+![Adminpanel med henvendelsens status og optagede investorpladser](skitser/05-adminpanel.png)
