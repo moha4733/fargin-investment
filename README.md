@@ -68,6 +68,10 @@ uv run python -m streamlit run frontend/main.py
 
 Åbn http://localhost:8501 og tryk på **Test forbindelse**. Når Flask kører på port 5001, vises en bekræftelse. Hvis Flask er stoppet, vises en fejlbesked.
 
+## Planlagte endpoints
+
+Se [API-endpoints og livekodningsrækkefølge](docs/endpoints.md). Controllerfilerne indeholder kun en import. De planlagte endpoints skal vi selv implementere under fælles livekodning.
+
 ## Arkitektur
 
 Streamlit er vores View og kalder Flask REST API gennem httpx. Flasks routes fungerer som controllers. Controllers bruger services, når der er forretningslogik at samle, og repositories håndterer kommunikationen med SQLite. Models beskriver dataobjekterne.

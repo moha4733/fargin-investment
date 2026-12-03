@@ -12,13 +12,29 @@ fargin-investment/
 │   ├── schema.sql
 │   ├── seed.sql
 │   ├── controllers/
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── auth_controller.py
+│   │   ├── project_controller.py
+│   │   ├── inquiry_controller.py
+│   │   └── admin_controller.py
 │   ├── services/
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── auth_service.py
+│   │   ├── project_service.py
+│   │   ├── inquiry_service.py
+│   │   └── email_service.py
 │   ├── repositories/
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── user_repository.py
+│   │   ├── project_repository.py
+│   │   ├── inquiry_repository.py
+│   │   └── project_image_repository.py
 │   └── models/
-│       └── __init__.py
+│       ├── __init__.py
+│       ├── user.py
+│       ├── project.py
+│       ├── inquiry.py
+│       └── project_image.py
 ├── frontend/
 │   ├── __init__.py
 │   ├── main.py
@@ -48,7 +64,7 @@ fargin-investment/
 | `backend/controllers/` | Håndterer HTTP-requests og responses gennem Flasks routes. |
 | `backend/services/` | Samler forretningslogik, når der er et reelt behov. Simple funktioner er tilstrækkelige. |
 | `backend/repositories/` | Læser og skriver data i SQLite med parameteriseret SQL. |
-| `backend/models/` | Beskriver dataobjekter for brugere, projekter og henvendelser. |
+| `backend/models/` | Beskriver dataobjekter for brugere, projekter, henvendelser og projektbilleder. |
 | `frontend/` | Samler Streamlit-appen og senere klienten til backendens API. |
 | `frontend/views/` | Indeholder senere visninger til login, projekt, interesseformular og administration. |
 | `docs/` | Indeholder projektbeskrivelse, ER-diagram og sideskitser. |
@@ -71,9 +87,26 @@ Flasks routes er vores controllers; der er ikke et særskilt lag mellem Flask og
 - `tests/test_db.py` kontrollerer initialisering, bevarelse af data, forbindelsens levetid og databasebegrænsninger i midlertidige databaser.
 - `frontend/main.py` viser forbindelsestesten, og `frontend/api_client.py` kalder Flask med httpx.
 
+## Tomme filer til fælles kodning
+
+De nye model-, repository- og servicefiler er helt tomme. Klasser, funktioner og imports skriver vi selv. Controllerfilerne har foreløbig kun en import af `Blueprint`. Ingen af de planlagte endpoints er implementeret endnu.
+
+| Filer | Planlagt ansvar |
+| --- | --- |
+| `models/user.py`, `project.py`, `inquiry.py`, `project_image.py` | Dataobjekter svarende til tabellerne bruger, projekt, henvendelse og projektbillede. |
+| `repositories/user_repository.py` | SQL til oprettelse og opslag af brugere. |
+| `repositories/project_repository.py` | SQL til projekter og opdatering af optagede pladser. |
+| `repositories/inquiry_repository.py` | SQL til henvendelser og opfølgningsstatus. |
+| `repositories/project_image_repository.py` | SQL til projektets billeder. |
+| `services/auth_service.py` | Brugeroprettelse, validering og kontrol af password-hash. |
+| `services/project_service.py` | Regler for investorpladser og beregning af ledige pladser. |
+| `services/inquiry_service.py` | Samlet behandling af kontaktdata og interessehenvendelser. |
+| `services/email_service.py` | Senere integration med Resend. |
+
+Der er ikke behov for en separat adminmodel eller et admin-repository: en administrator er en bruger med rollen `admin`. Servicefilerne er fordelt efter ansvar og behøver ikke én fil pr. tabel.
+
 ## Filer, der oprettes senere
 
-- Konkrete filer i `models/`, `controllers/`, `repositories/` og `services/`: oprettes sammen med de funktioner, der har brug for dem.
 - Visninger i `frontend/views/` og billeder i `frontend/assets/images/`.
 - Flere tests i `tests/`, efterhånden som funktionerne implementeres.
 - `.env.example`: eksempel på nødvendige miljøvariabler uden hemmeligheder.
