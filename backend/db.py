@@ -59,3 +59,22 @@ def init_db_command() -> None:
         # Vis en kort fejlbesked i terminalen.
         raise click.ClickException(f"Databasen kunne ikke oprettes: {error}") from error
     click.echo("Databasen er klar med tabeller og eksempelprojekt.")
+
+
+# Terminalkommando: flask --app backend make-admin din@email.dk
+@click.command("make-admin")
+@click.argument("email")
+@with_appcontext
+def make_admin_command(email: str) -> None:
+    """Giv en allerede registreret bruger rollen admin."""
+    db = get_db()
+    resultat = db.execute(
+        "UPDATE bruger SET rolle = ? WHERE email = ?",
+        ("admin", email.strip().lower()),
+    )
+    db.commit()
+    if resultat.rowcount == 0:
+        raise click.ClickException(
+            "Ingen bruger med den e-mail. Opret brugeren i Streamlit først."
+        )
+    click.echo(f"{email} er nu administrator.")
