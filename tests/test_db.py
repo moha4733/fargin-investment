@@ -194,3 +194,34 @@ def test_init_db_migrates_loebetid_to_forventet_afkast(tmp_path):
     assert project["minimum_ore"] == 75000000
     # Administratorens pladsantal bevares.
     assert project["optagede_pladser"] == 7
+
+
+def test_make_admin_gives_existing_user_admin_role(app):
+    client = app.test_client()
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "navn": "Underviser",
+            "email": "underviser@example.com",
+            "password": "TestPassword123!",
+        },
+    )
+    assert response.status_code == 201
+
+    runner = app.test_cli_runner()
+    result = runner.invoke(args=["make-admin", "Underviser@Example.com"])
+    assert result.exit_code == 0, result.output
+
+    with app.app_context():
+        rolle = (
+            get_db()
+            .execute(
+                "SELECT rolle FROM bruger WHERE email = ?", ("underviser@example.com",)
+            )
+            .fetchone()["rolle"]
+        )
+    assert rolle == "admin"
+
+    ukendt = runner.invoke(args=["make-admin", "findes-ikke@example.com"])
+    assert ukendt.exit_code != 0
+    assert "Ingen bruger" in ukendt.output

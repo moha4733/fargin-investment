@@ -1,8 +1,12 @@
-# API-endpoints til fælles livekodning
+# API-endpoints
 
-`GET /api/health`, auth, projektoversigt, projektdetaljer, `POST /api/inquiries` og de tre admin-endpoints er implementeret. Auth bruger en signeret session-cookie. Admin-endpoints kontrollerer brugerens aktuelle adminrolle i databasen. Se [adminvejledningen](admin.md).
+Flask-backenden kører på port 5001. Alle endpoints svarer med JSON. Fejl har formen `{"error": "..."}` med en kort dansk besked.
 
-| Metode | URL | Formål | Planlagt adgang |
+Login bruger en signeret session-cookie, som Flask sætter ved `POST /api/auth/login`. Klienten skal genbruge den samme cookie i de efterfølgende kald. Streamlit gør det med én `httpx.Client` pr. bruger. Admin-endpoints kontrollerer brugerens aktuelle rolle i databasen ved hvert request. Skjulte knapper i frontend er ikke adgangskontrol.
+
+## Oversigt
+
+| Metode | URL | Formål | Adgang |
 | --- | --- | --- | --- |
 | GET | `/api/health` | Kontrollér, at Flask svarer | Alle |
 | POST | `/api/auth/register` | Opret en investorbruger | Alle |
@@ -12,75 +16,119 @@
 | GET | `/api/projects` | Projektoversigt | Logget ind |
 | GET | `/api/projects/<project_id>` | Detaljer inklusive billeder | Logget ind |
 | POST | `/api/inquiries` | Indsend interesse og kontaktdata | Logget ind |
-| GET | `/api/admin/inquiries` | Se alle henvendelser | Admin |
+| GET | `/api/admin/inquiries` | Se alle henvendelser og projekter | Admin |
 | PATCH | `/api/admin/inquiries/<inquiry_id>` | Opdatér status for opfølgning | Admin |
 | PATCH | `/api/admin/projects/<project_id>/places` | Opdatér optagede pladser | Admin |
 
-## Filer, vi selv skal udfylde
-
-| Fil i `backend/controllers/` | Planlagte funktioner |
-| --- | --- |
-| `auth_controller.py` | Brugeroprettelse, login, logout og aktuel bruger |
-| `project_controller.py` | Projektoversigt og projektdetaljer |
-| `inquiry_controller.py` | Indsend interesseformular |
-| `admin_controller.py` | Hent henvendelser, opdatér opfølgning og pladser |
-
-Filerne er Python-moduler. Flask kræver ikke en controllerklasse som i Java. `Blueprint` er den Flask-klasse, vi senere bruger til at samle endpoints. `noqa: F401` ved importen fortæller Ruff, at den bevidst ikke bruges endnu; markeringen kan fjernes, når vi bruger importen.
-
-## Ansvar og rækkefølge
-
-Streamlit viser formularer. `frontend/api_client.py` sender HTTP-requests. Controllers læser JSON, kontrollerer adgang og returnerer JSON med en passende HTTP-status. Services samler forretningslogik ved behov. Repositories kører parameteriseret SQL gennem `get_db()`. Models beskriver de dataobjekter, I vælger at bruge.
-
-Vi vil bruge Blueprints til at samle routes i fire controllerfiler. Når vi skriver dem, skal vi også registrere dem i `backend/__init__.py`. Et Blueprint er en del af Flask og kræver ingen ny dependency.
-
-Start med brugermodel og bruger-repository, derefter brugeroprettelse, login, logout og aktuel bruger. Fortsæt med projektvisning, interesseformular og administration. Implementér og test ét endpoint ad gangen. Opret først de konkrete service- og repositoryfunktioner, når I når til dem.
-
-Ved login skal passwords kontrolleres mod hashes. Streamlit-klienten skal senere bevare sessionen mellem requests for den enkelte bruger. Backend skal selv kontrollere login og adminrolle; skjulte knapper er ikke adgangskontrol.
-
-Interesseformularen sender `projekt_id`, `navn`, `email` og valgfri `telefon`. Ifølge ER-diagrammet gemmes kontaktdata på brugeren, så gemning af kontaktdata og henvendelse skal ske i samme transaktion. Bruger-id hentes fra sessionen. En henvendelse ændrer aldrig pladsantallet.
-
-Admin sender `status` ved opfølgning og `optagede_pladser` ved ændring af pladser. Projektbilleder følger med projektdetaljerne; der er ikke behov for et separat billed-API nu. E-mailafsendelse sker efter gemning som del af behandling af en henvendelse, ikke gennem et selvstændigt offentligt endpoint.
-
-`GET /api/projects` returnerer `forsidebillede` som en sti relativ til `frontend/assets/` eller `null`. `GET /api/projects/<project_id>` returnerer `billeder` som en liste. Hvert element har `filsti` (relativ til samme mappe), `billedtype` og `alt_tekst`. Projekter uden billeder får en tom liste.
-
-Betalinger og oprettelse/sletning af projekter er ikke en del af dette endpoint-skelet.
-
-## Brugeroprettelse: POST /api/auth/register
-
-Endpointet planlægges i `auth_controller.py` og kan kaldes uden login.
-
-- Input: `navn`, `email`, `password` og valgfri `telefon` i JSON.
-- Validér obligatoriske felter og e-mail, og fastlæg en passwordregel.
-- Hash passwordet inden lagring; gem aldrig passwordet i klartekst.
-- Backend fastsætter rollen til `investor`. Klienten må ikke kunne oprette en administrator ved at sende `rolle`.
-- Gem brugeren gennem bruger-repositoryet med parameteriseret SQL.
-- Svar med `201 Created` og brugerens id, navn, e-mail og rolle. Returnér aldrig password eller password-hash.
-- Svar med `400 Bad Request` ved ugyldigt input og `409 Conflict`, hvis e-mailen allerede er registreret.
-- Efter oprettelse logger brugeren ind gennem `/api/auth/login`.
-
-Registrerings-endpointet er implementeret med svarene beskrevet ovenfor.
-
-## Se registrerede routes
-
-Kommandoen viser kun eksisterende routes, ikke de planlagte endpoints ovenfor.
+Se de registrerede routes med:
 
 ```bash
 uv run flask --app backend routes
 ```
 
+Med Docker: `docker compose exec backend flask --app backend routes`.
+
+## Ansvar og flow
+
+Streamlit viser formularer. `frontend/api_client.py` sender HTTP-requests til den adresse, der står i `API_URL` (standard `http://127.0.0.1:5001`, i Docker `http://backend:5001`). Controllers i `backend/controllers/` læser JSON, kontrollerer adgang og returnerer JSON med en passende HTTP-status. Services samler forretningslogik. Repositories kører parameteriseret SQL gennem `get_db()`. Models beskriver dataobjekterne.
+
+| Fil i `backend/controllers/` | Endpoints |
+| --- | --- |
+| `auth_controller.py` | Registrering, login, logout og aktuel bruger |
+| `project_controller.py` | Projektoversigt og projektdetaljer |
+| `inquiry_controller.py` | Interesseformular |
+| `admin_controller.py` | Henvendelser, opfølgning og pladser |
+
+Controllerne er Flask-Blueprints og registreres i `backend/__init__.py`.
+
+## Health: GET /api/health
+
+Svarer `200` med `{"status": "ok"}`. Endpointet viser kun, at Flask svarer. Docker Compose bruger det til at vente på backenden, før frontenden startes.
+
+## Auth
+
+### POST /api/auth/register
+
+Kan kaldes uden login. Input er `navn`, `email`, `password` og valgfri `telefon`.
+
+- E-mailen gemmes med små bogstaver og skal indeholde præcis ét `@`.
+- Passwordet skal være mindst 8 tegn og gemmes kun som hash.
+- Backend sætter altid rollen til `investor`. Et `rolle`-felt i JSON ignoreres.
+- `201`: `{"message": ..., "user": {"navn", "email", "rolle"}}`.
+- `400`: ugyldigt input eller JSON. `409`: e-mailen er allerede registreret.
+
+Password og password-hash returneres aldrig.
+
+### POST /api/auth/login
+
+Input er `email` og `password`. En eventuel gammel session ryddes først.
+
+- `200`: `{"message": ..., "user": {"navn", "email", "rolle"}}` og en session-cookie.
+- `400`: manglende felter eller JSON. `401`: forkert e-mail eller password.
+
+### GET /api/auth/me
+
+- `200`: `{"user": {"navn", "email", "telefon", "rolle"}}`.
+- `401`: manglende eller ugyldig session. Sessionen ryddes.
+
+### POST /api/auth/logout
+
+- `200`: `{"message": "Du er logget ud."}`. Sessionen ryddes.
+- `401`: der var ingen gyldig session.
+
+## Projekter
+
+Begge endpoints kræver login (`401` uden) og viser kun projekter med status `aabent`.
+
+### GET /api/projects
+
+Returnerer en liste. Hvert projekt har:
+
+| Felt | Indhold |
+| --- | --- |
+| `project_id` | Projektets id |
+| `title`, `beliggenhed`, `beskrivelse` | Tekst til kortet |
+| `minimum_ore` | Minimumsinvestering i øre, fx `75000000` = 750.000 kr. |
+| `forventet_afkast_promille` | Forventet årligt afkast i promille, fx `42` = 4,2 % |
+| `pladser_i_alt`, `ledige_pladser` | Pladser i alt og ledige (`pladser_i_alt - optagede_pladser`) |
+| `forsidebillede` | Sti relativ til `frontend/assets/` eller `null` |
+
+### GET /api/projects/\<project_id\>
+
+Returnerer de samme tal som oversigten samt `afkastscenarie`, `risici`, `salgsvilkaar` og `billeder`. `billeder` er en liste, hvor hvert element har `filsti` (relativ til `frontend/assets/`), `billedtype` (`grund` eller `planlagt_byggeri`) og `alt_tekst`. Projekter uden billeder får en tom liste.
+
+- `404`: projektet findes ikke eller er ikke åbent.
+
+Den forventede udbetaling om året, som vises i Streamlit, beregnes i frontend som `minimum_ore × forventet_afkast_promille / 1000`. Tallene er fiktive.
 
 ## Interessehenvendelse: POST /api/inquiries
 
-Kræver en gyldig login-session. Input er `projekt_id` (heltal), `navn`, `email` og valgfri `telefon`. Backend henter bruger-id fra sessionen; et bruger-id i JSON ignoreres. Projektet skal være åbent.
+Kræver login. Input er `projekt_id` (heltal), `navn`, `email` og valgfri `telefon`. Bruger-id hentes fra sessionen; et bruger-id i JSON ignoreres. Projektet skal være åbent.
 
-- `201`: henvendelsen er gemt; svaret indeholder `henvendelse_id` og en kvittering.
+- `201`: `{"henvendelse_id", "email_status", "message"}`.
 - `400`: ugyldigt input eller JSON.
-- `401`: manglende eller ugyldig login-session.
+- `401`: manglende eller ugyldig session.
 - `404`: projektet findes ikke eller er ikke åbent.
 - `409`: brugeren har allerede henvendt sig om projektet, eller e-mailen tilhører en anden bruger.
 
 Flow: Streamlit-formular → `api_client.send_inquiry` → inquiry-controller → inquiry-service → inquiry-repository → SQLite.
 
-Kontaktoplysninger og henvendelse gemmes i samme transaktion. Kontaktoplysningerne opdaterer brugerprofilen, inklusive login-e-mailen. Ved en fejl gemmes ingen af ændringerne. Henvendelsen får status `ny` og oprettelsestidspunkt fra databasen. Pladsantallet ændres aldrig. Efter commit forsøges separate e-mails til investoren og Fargin Investment. Mailfejl ændrer ikke gemningen. Svaret indeholder også `email_status` for begge modtagere; se [mailvejledningen](email.md).
+Kontaktoplysninger og henvendelse gemmes i samme transaktion. Kontaktoplysningerne opdaterer brugerprofilen, inklusive login-e-mailen. Ved en fejl gemmes ingen af ændringerne. Henvendelsen får status `ny` og oprettelsestidspunkt fra databasen. Pladsantallet ændres aldrig.
 
-I Streamlit vælger brugeren **Se projekt** og udfylder **Bed om at blive kontaktet**. Navn og e-mail er udfyldt fra profilen, og telefonnummer er valgfrit. Kvitteringen vises på skærmen efter en vellykket indsendelse.
+Efter gemningen forsøges separate e-mails til investoren og Fargin Investment. En mailfejl ændrer ikke gemningen. `email_status` oplyser status for begge modtagere; se [mailvejledningen](email.md).
+
+## Administration
+
+Alle tre kræver login og adminrolle: `401` uden gyldig session, `403` for investorer, `400` ved ugyldigt input og `404` ved ukendt id.
+
+| Metode | URL | Input | Svar |
+| --- | --- | --- | --- |
+| GET | `/api/admin/inquiries` | – | `inquiries` med kontaktoplysninger, projekttitel, status og dato samt `projects` til pladsredigering |
+| PATCH | `/api/admin/inquiries/<inquiry_id>` | `{"status": "kontaktet"}` (`ny`, `kontaktet` eller `afsluttet`) | `{"message": "Opfølgningsstatus er gemt."}` |
+| PATCH | `/api/admin/projects/<project_id>/places` | `{"optagede_pladser": 6}` (0 til pladser i alt) | `{"message": "Antal optagede pladser er gemt."}` |
+
+Se [adminvejledningen](admin.md) for flow og afprøvning.
+
+## Uden for scope
+
+Platformen gennemfører ingen betalinger, og projekter oprettes og slettes ikke via API'et. Eksempelprojekterne indlæses fra `backend/seed.sql` af `init-db`.

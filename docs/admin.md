@@ -25,33 +25,27 @@ Projektlisten omfatter også kladder og lukkede projekter og vises, selv når in
 
 Admin-repositoryet samler de få administrative opslag på tværs af bruger, projekt og henvendelse. Der er ikke en separat admintabel eller adminmodel.
 
-## Klargør en lokal administrator
+## Opret en administrator
 
-Der oprettes ingen virkelig adminkonto automatisk. Registrér først din egen konto i Streamlit. Åbn derefter Flask-shell fra projektmappen:
+Der oprettes ingen adminkonto automatisk, og registrering via API'et opretter kun investorer. Registrér først kontoen i Streamlit under **Opret bruger**, og giv den derefter adminrollen fra terminalen i projektmappen.
+
+Med Docker Compose:
 
 ```bash
-uv run flask --app backend shell
+docker compose exec backend flask --app backend make-admin din@email.dk
 ```
 
-Kør følgende i shellen, og erstat e-mailen med din egen registrerede konto:
+Uden Docker:
 
-```python
-from backend.db import get_db
-
-db = get_db()
-resultat = db.execute(
-    "UPDATE bruger SET rolle = ? WHERE email = ?",
-    ("admin", "din-registrerede-email@example.com"),
-)
-print(resultat.rowcount)  # 1 betyder, at kontoen blev fundet.
-db.commit()
+```bash
+uv run flask --app backend make-admin din@email.dk
 ```
 
-Afslut med `exit()`, og genindlæs Streamlit. Denne lokale handling er bevidst ikke et offentligt API-endpoint. Registrering via API'et opretter fortsat kun investorer.
+Kommandoen skriver en fejl, hvis ingen bruger har den e-mail. Log ud og ind igen i Streamlit bagefter. Kommandoen er bevidst ikke et offentligt API-endpoint.
 
 ## Afprøvning
 
-Genstart Flask efter kodeændringer. Log ind som admin. Administrationen vises med det samme. Vælg **Projekter** for at se projektoversigten; interesseformularen vises kun for investorer. Hvis listen er tom, vises en besked; projekternes pladser kan stadig ændres. Henvendelser kan indsendes gennem interesseformularen, når PR #12 er merged. Denne branch kan testes uafhængigt af PR #12.
+Log ind som admin. Administrationen vises med det samme. Vælg **Projekter** for at se projektoversigten; interesseformularen vises kun for investorer. Hvis der ingen henvendelser er, vises en besked; projekternes pladser kan stadig ændres. Send en henvendelse som investor for at se den i adminpanelet.
 
 `tests/test_admin.py` bruger midlertidige konti, henvendelser og databaser. Testene dækker rollebeskyttelse, ændret/slettet adminrolle, status, pladsgrænser, ugyldige requests, tom oversigt og Streamlit-forløbet. Testkontoen findes ikke i jeres lokale database.
 

@@ -8,7 +8,7 @@ from backend.controllers.admin_controller import bp as admin_bp
 from backend.controllers.auth_controller import bp as auth_bp
 from backend.controllers.inquiry_controller import bp as inquiry_bp
 from backend.controllers.project_controller import project_bp
-from backend.db import close_db, init_db_command
+from backend.db import close_db, init_db_command, make_admin_command
 
 
 def create_app() -> Flask:
@@ -34,6 +34,8 @@ def create_app() -> Flask:
     app.teardown_appcontext(close_db)
     # Registrér init-db, så vi kan oprette databasen fra terminalen.
     app.cli.add_command(init_db_command)
+    # Registrér make-admin, så en administrator kan oprettes fra terminalen.
+    app.cli.add_command(make_admin_command)
     app.register_blueprint(project_bp)
 
     # Registrér auth-controlleren, så Flask kan finde registrerings-endpointet.

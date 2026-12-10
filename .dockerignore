@@ -1,0 +1,12 @@
+# Holdes ude af Docker-imaget: lokale miljøer, databaser, hemmeligheder og caches.
+.git
+.venv
+.env
+.env.*
+instance
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.DS_Store
+.claude

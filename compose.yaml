@@ -1,0 +1,48 @@
+# Start hele platformen med: docker compose up --build
+# Åbn derefter http://localhost:8501
+services:
+  backend:
+    build: .
+    # Opret/migrér databasen ved hver start; eksisterende data bevares.
+    command: >
+      sh -c "flask --app backend init-db &&
+             flask --app backend run --host 0.0.0.0 --port 5001"
+    env_file:
+      # Valgfri: kopiér .env.example til .env for SECRET_KEY og Resend-mails.
+      # Uden SECRET_KEY laver Flask en tilfældig nøgle ved hver start.
+      - path: .env
+        required: false
+    volumes:
+      # SQLite-databasen ligger i et navngivet volume og overlever genstart.
+      - fargin-data:/app/instance
+    ports:
+      - "${BACKEND_PORT:-5001}:5001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/api/health')"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  frontend:
+    build: .
+    # "python -m" lægger /app på import-stien, så "import frontend" virker.
+    command: >
+      python -m streamlit run frontend/main.py
+      --server.address 0.0.0.0
+      --server.port 8501
+      --server.headless true
+    environment:
+      # Streamlit kalder backenden via Compose-netværkets servicenavn.
+      API_URL: http://backend:5001
+    ports:
+      - "${FRONTEND_PORT:-8501}:8501"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  fargin-data:
