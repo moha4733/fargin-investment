@@ -1,6 +1,6 @@
 # API-endpoints til fælles livekodning
 
-`GET /api/health`, auth-endpoints, projektoversigt, projektdetaljer og `POST /api/inquiries` er implementeret. Admin-endpoints er stadig planer. Auth bruger en signeret session-cookie; login returnerer 200, ugyldigt input 400 og forkert login eller manglende session 401. Logout kræver en gyldig session.
+`GET /api/health`, auth, projektoversigt, projektdetaljer, `POST /api/inquiries` og de tre admin-endpoints er implementeret. Auth bruger en signeret session-cookie. Admin-endpoints kontrollerer brugerens aktuelle adminrolle i databasen. Se [adminvejledningen](admin.md).
 
 | Metode | URL | Formål | Planlagt adgang |
 | --- | --- | --- | --- |

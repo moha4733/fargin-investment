@@ -62,6 +62,35 @@ def logout(client: httpx.Client) -> None:
         response.raise_for_status()
 
 
+def get_admin_overview(client: httpx.Client) -> dict:
+    # Login-cookien følger med; Flask kontrollerer adminrollen.
+    response = client.get(f"{API_URL}/api/admin/inquiries", timeout=5.0)
+    response.raise_for_status()
+    return response.json()
+
+
+def update_inquiry_status(client: httpx.Client, inquiry_id: int, status: str) -> dict:
+    response = client.patch(
+        f"{API_URL}/api/admin/inquiries/{inquiry_id}",
+        json={"status": status},
+        timeout=5.0,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def update_occupied_places(
+    client: httpx.Client, project_id: int, occupied: int
+) -> dict:
+    response = client.patch(
+        f"{API_URL}/api/admin/projects/{project_id}/places",
+        json={"optagede_pladser": occupied},
+        timeout=5.0,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
 def send_inquiry(
     client: httpx.Client,
     projekt_id: int,
