@@ -103,3 +103,10 @@ uv run flask --app backend run --port 5001
 ```
 
 Gem aldrig nøglen i Git. Ved HTTPS sættes også `COOKIE_SECURE=1`. Logout rydder klientens cookie; løsningen har endnu ikke serverbaseret tilbagekaldelse af kopierede sessionscookies.
+
+
+## Administration
+
+Brugere med rollen `admin` kan læse henvendelser, ændre opfølgningsstatus og manuelt opdatere optagede investorpladser i Streamlit. Flask kontrollerer adminrollen ved hvert request.
+
+Se [adminvejledningen](docs/admin.md) for endpoints, filer, afprøvning og klargøring af en lokal adminkonto. Ingen adminkonto oprettes automatisk, og ændring af opfølgningsstatus reserverer ingen pladser.

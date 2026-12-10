@@ -1,6 +1,6 @@
 # API-endpoints til fælles livekodning
 
-`GET /api/health` og de fire auth-endpoints er implementeret. Projekt-, henvendelses- og admin-endpoints er stadig planer og ikke registreret i Flask. Auth bruger en signeret session-cookie; login returnerer 200, ugyldigt input 400 og forkert login eller manglende session 401. Logout kræver en gyldig session.
+Health, de fire auth-endpoints, projektoversigt, projektdetaljer og de tre admin-endpoints er implementeret på denne branch. Interesseformularen udvikles separat i PR #12. Auth bruger en signeret session-cookie. Admin-endpoints kontrollerer både en gyldig bruger og den aktuelle adminrolle fra databasen. Se [adminvejledningen](admin.md).
 
 | Metode | URL | Formål | Planlagt adgang |
 | --- | --- | --- | --- |

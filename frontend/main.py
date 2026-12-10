@@ -2,6 +2,7 @@ import httpx
 import streamlit as st
 
 from frontend.api_client import get_health, get_projects
+from frontend.views.admin import show_admin
 from frontend.views.login import show_login
 from frontend.views.projects import show_project_details, show_projects
 from frontend.views.register import show_register
@@ -64,3 +65,6 @@ else:
             show_projects(projects)
         else:
             show_project_details(valgt_projekt)
+
+# Visningen skjules for investorer; Flask håndhæver selve adgangskontrollen.
+show_admin()
