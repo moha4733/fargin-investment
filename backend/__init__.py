@@ -6,6 +6,7 @@ from flask import Flask
 
 from backend.controllers.admin_controller import bp as admin_bp
 from backend.controllers.auth_controller import bp as auth_bp
+from backend.controllers.inquiry_controller import bp as inquiry_bp
 from backend.controllers.project_controller import project_bp
 from backend.db import close_db, init_db_command
 
@@ -33,6 +34,7 @@ def create_app() -> Flask:
     # Registrér auth-controlleren, så Flask kan finde registrerings-endpointet.
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(inquiry_bp)
 
     # Et GET-request til denne adresse kalder health().
     @app.get("/api/health")

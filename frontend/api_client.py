@@ -19,6 +19,12 @@ def get_projects(client: httpx.Client) -> list[dict]:
     return response.json()
 
 
+def get_project(client: httpx.Client, project_id: int) -> dict:
+    response = client.get(f"{API_URL}/api/projects/{project_id}", timeout=5.0)
+    response.raise_for_status()
+    return response.json()
+
+
 def login(client: httpx.Client, email: str, password: str) -> dict:
     # Brug samme klient, så Flask-sessionens cookie huskes efter login.
     response = client.post(
@@ -79,6 +85,28 @@ def update_occupied_places(
     response = client.patch(
         f"{API_URL}/api/admin/projects/{project_id}/places",
         json={"optagede_pladser": occupied},
+        timeout=5.0,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def send_inquiry(
+    client: httpx.Client,
+    projekt_id: int,
+    navn: str,
+    email: str,
+    telefon: str | None = None,
+) -> dict:
+    # Samme klient sender login-cookien med henvendelsen.
+    response = client.post(
+        f"{API_URL}/api/inquiries",
+        json={
+            "projekt_id": projekt_id,
+            "navn": navn,
+            "email": email,
+            "telefon": telefon,
+        },
         timeout=5.0,
     )
     response.raise_for_status()

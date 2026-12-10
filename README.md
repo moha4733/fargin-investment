@@ -110,3 +110,11 @@ Gem aldrig nøglen i Git. Ved HTTPS sættes også `COOKIE_SECURE=1`. Logout rydd
 Brugere med rollen `admin` kan læse henvendelser, ændre opfølgningsstatus og manuelt opdatere optagede investorpladser i Streamlit. Flask kontrollerer adminrollen ved hvert request.
 
 Se [adminvejledningen](docs/admin.md) for endpoints, filer, afprøvning og klargøring af en lokal adminkonto. Ingen adminkonto oprettes automatisk, og ændring af opfølgningsstatus reserverer ingen pladser.
+
+## Bed om at blive kontaktet
+
+Log ind, vælg **Se projekt**, og udfyld formularen **Bed om at blive kontaktet**. En henvendelse er uforpligtende og reserverer ingen plads. Der kan gemmes én henvendelse pr. bruger pr. projekt.
+
+Kontaktoplysningerne opdaterer din brugerprofil. Hvis du ændrer e-mail, skal den nye e-mail bruges ved næste login. Kvitteringen vises på skærmen; e-mailafsendelse kommer senere.
+
+`tests/test_inquiries.py` tester API, loginbeskyttelse, validering, dubletter, samlet gemning og uændret pladsantal. En Streamlit-test gennemfører indsendelsen via en rigtig Flask-testserver med en midlertidig database.

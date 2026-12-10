@@ -1,6 +1,6 @@
 # API-endpoints til fælles livekodning
 
-Health, de fire auth-endpoints, projektoversigt, projektdetaljer og de tre admin-endpoints er implementeret på denne branch. Interesseformularen udvikles separat i PR #12. Auth bruger en signeret session-cookie. Admin-endpoints kontrollerer både en gyldig bruger og den aktuelle adminrolle fra databasen. Se [adminvejledningen](admin.md).
+`GET /api/health`, auth, projektoversigt, projektdetaljer, `POST /api/inquiries` og de tre admin-endpoints er implementeret. Auth bruger en signeret session-cookie. Admin-endpoints kontrollerer brugerens aktuelle adminrolle i databasen. Se [adminvejledningen](admin.md).
 
 | Metode | URL | Formål | Planlagt adgang |
 | --- | --- | --- | --- |
@@ -41,6 +41,8 @@ Interesseformularen sender `projekt_id`, `navn`, `email` og valgfri `telefon`. I
 
 Admin sender `status` ved opfølgning og `optagede_pladser` ved ændring af pladser. Projektbilleder følger med projektdetaljerne; der er ikke behov for et separat billed-API nu. E-mailafsendelse sker senere som del af behandling af en henvendelse, ikke gennem et selvstændigt offentligt endpoint.
 
+`GET /api/projects` returnerer `forsidebillede` som en sti relativ til `frontend/assets/` eller `null`. `GET /api/projects/<project_id>` returnerer `billeder` som en liste. Hvert element har `filsti` (relativ til samme mappe), `billedtype` og `alt_tekst`. Projekter uden billeder får en tom liste.
+
 Betalinger og oprettelse/sletning af projekter er ikke en del af dette endpoint-skelet.
 
 ## Brugeroprettelse: POST /api/auth/register
@@ -65,3 +67,20 @@ Kommandoen viser kun eksisterende routes, ikke de planlagte endpoints ovenfor.
 ```bash
 uv run flask --app backend routes
 ```
+
+
+## Interessehenvendelse: POST /api/inquiries
+
+Kræver en gyldig login-session. Input er `projekt_id` (heltal), `navn`, `email` og valgfri `telefon`. Backend henter bruger-id fra sessionen; et bruger-id i JSON ignoreres. Projektet skal være åbent.
+
+- `201`: henvendelsen er gemt; svaret indeholder `henvendelse_id` og en kvittering.
+- `400`: ugyldigt input eller JSON.
+- `401`: manglende eller ugyldig login-session.
+- `404`: projektet findes ikke eller er ikke åbent.
+- `409`: brugeren har allerede henvendt sig om projektet, eller e-mailen tilhører en anden bruger.
+
+Flow: Streamlit-formular → `api_client.send_inquiry` → inquiry-controller → inquiry-service → inquiry-repository → SQLite.
+
+Kontaktoplysninger og henvendelse gemmes i samme transaktion. Kontaktoplysningerne opdaterer brugerprofilen, inklusive login-e-mailen. Ved en fejl gemmes ingen af ændringerne. Henvendelsen får status `ny` og oprettelsestidspunkt fra databasen. Pladsantallet ændres aldrig, og der sendes endnu ikke e-mail.
+
+I Streamlit vælger brugeren **Se projekt** og udfylder **Bed om at blive kontaktet**. Navn og e-mail er udfyldt fra profilen, og telefonnummer er valgfrit. Kvitteringen vises på skærmen efter en vellykket indsendelse.

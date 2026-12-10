@@ -27,7 +27,7 @@ def app(tmp_path):
             "UPDATE bruger SET rolle = 'admin' WHERE bruger_id = ?", (admin.bruger_id,)
         )
         db.execute(
-            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (?, 1)",
+            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (?, 5)",
             (investor.bruger_id,),
         )
         db.commit()
@@ -53,7 +53,7 @@ def admin(app):
 ROUTES = [
     ("GET", "/api/admin/inquiries", None),
     ("PATCH", "/api/admin/inquiries/1", {"status": "kontaktet"}),
-    ("PATCH", "/api/admin/projects/1/places", {"optagede_pladser": 6}),
+    ("PATCH", "/api/admin/projects/5/places", {"optagede_pladser": 6}),
 ]
 
 
@@ -99,7 +99,7 @@ def test_overview(app, admin):
     assert inquiry["navn"] == "Investor"
     assert inquiry["titel"] and inquiry["oprettet_dato"]
     assert "password_hash" not in inquiry
-    assert any(p["projekt_id"] == 1 for p in data["projects"])
+    assert any(p["projekt_id"] == 5 for p in data["projects"])
     with app.app_context():
         db = get_db()
         db.execute("DELETE FROM henvendelse")
@@ -135,7 +135,7 @@ def test_invalid_places(admin, occupied):
     before = admin.get("/api/admin/inquiries").json["projects"]
     assert (
         admin.patch(
-            "/api/admin/projects/1/places", json={"optagede_pladser": occupied}
+            "/api/admin/projects/5/places", json={"optagede_pladser": occupied}
         ).status_code
         == 400
     )
@@ -145,12 +145,12 @@ def test_invalid_places(admin, occupied):
 def test_valid_places_boundaries_and_inquiry_unchanged(admin):
     overview = admin.get("/api/admin/inquiries").json
     total = next(
-        p["pladser_i_alt"] for p in overview["projects"] if p["projekt_id"] == 1
+        p["pladser_i_alt"] for p in overview["projects"] if p["projekt_id"] == 5
     )
     for value in (0, total):
         assert (
             admin.patch(
-                "/api/admin/projects/1/places", json={"optagede_pladser": value}
+                "/api/admin/projects/5/places", json={"optagede_pladser": value}
             ).status_code
             == 200
         )
@@ -159,7 +159,7 @@ def test_valid_places_boundaries_and_inquiry_unchanged(admin):
             next(
                 p["optagede_pladser"]
                 for p in current["projects"]
-                if p["projekt_id"] == 1
+                if p["projekt_id"] == 5
             )
             == value
         )
@@ -177,7 +177,7 @@ def test_missing_items_and_bad_json(admin):
         ).status_code
         == 404
     )
-    for url in ("/api/admin/inquiries/1", "/api/admin/projects/1/places"):
+    for url in ("/api/admin/inquiries/1", "/api/admin/projects/5/places"):
         assert admin.patch(url, json=[]).status_code == 400
         assert (
             admin.patch(
@@ -222,7 +222,7 @@ def test_admin_ui(app):
                 )
                 assert (
                     db.execute(
-                        "SELECT optagede_pladser FROM projekt WHERE projekt_id = 1"
+                        "SELECT optagede_pladser FROM projekt WHERE projekt_id = 5"
                     ).fetchone()[0]
                     == 0
                 )
