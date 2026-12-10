@@ -2,6 +2,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from frontend.views.inquiry import show_inquiry
+
 ASSETS_DIR = Path(__file__).resolve().parents[1] / "assets"
 
 
@@ -68,6 +70,9 @@ def show_project_details(project):
     st.write(f"Beliggenhed: {project['beliggenhed']}")
     st.write(project["beskrivelse"])
     st.write(f"Løbetid: {project['loebetid_maaneder']} måneder")
+
+    # Formularen gælder det projekt, brugeren har åbnet.
+    show_inquiry(project["project_id"])
 
     billeder = project.get("billeder", [])
     if billeder:

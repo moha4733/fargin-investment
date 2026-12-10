@@ -60,3 +60,25 @@ def logout(client: httpx.Client) -> None:
     # 401 betyder, at sessionen allerede er ugyldig.
     if response.status_code != 401:
         response.raise_for_status()
+
+
+def send_inquiry(
+    client: httpx.Client,
+    projekt_id: int,
+    navn: str,
+    email: str,
+    telefon: str | None = None,
+) -> dict:
+    # Samme klient sender login-cookien med henvendelsen.
+    response = client.post(
+        f"{API_URL}/api/inquiries",
+        json={
+            "projekt_id": projekt_id,
+            "navn": navn,
+            "email": email,
+            "telefon": telefon,
+        },
+        timeout=5.0,
+    )
+    response.raise_for_status()
+    return response.json()
