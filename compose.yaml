@@ -29,8 +29,9 @@ services:
 
   frontend:
     build: .
+    # "python -m" lægger /app på import-stien, så "import frontend" virker.
     command: >
-      streamlit run frontend/main.py
+      python -m streamlit run frontend/main.py
       --server.address 0.0.0.0
       --server.port 8501
       --server.headless true
