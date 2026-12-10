@@ -205,7 +205,38 @@ def test_admin_ui(app):
             next(b for b in view.button if b.label == "Log ind").click().run()
             assert not view.exception
             assert any(h.value == "Administration" for h in view.header)
-            view.selectbox[0].select("kontaktet")
+            assert not any(tab.label == "Opret bruger" for tab in view.tabs)
+            assert not any(b.label == "Test forbindelse" for b in view.button)
+            assert {"Investorpladser", "Investorhenvendelser"} <= {
+                h.value for h in view.subheader
+            }
+            assert len(view.number_input) == 1
+            with app.app_context():
+                totals = (
+                    get_db()
+                    .execute(
+                        "SELECT SUM(pladser_i_alt), SUM(optagede_pladser) FROM projekt"
+                    )
+                    .fetchone()
+                )
+            assert [int(metric.value) for metric in view.metric[:3]] == [
+                totals[0],
+                totals[1],
+                totals[0] - totals[1],
+            ]
+            # Admin kan se projekter, men får ikke investorens interesseformular.
+            view.radio(key="admin_navigation").set_value("Projekter").run()
+            view.button(key="se-projekt-5").click().run()
+            assert not view.exception
+            assert not any(b.label == "Send henvendelse" for b in view.button)
+            assert not any(
+                h.value == "Bed om at blive kontaktet" for h in view.subheader
+            )
+            view.radio(key="admin_navigation").set_value("Administration").run()
+
+            next(
+                box for box in view.selectbox if box.label == "Opfølgningsstatus"
+            ).select("kontaktet")
             next(b for b in view.button if b.label == "Gem status").click().run()
             assert not view.exception
             assert any(s.value == "Ændringen er gemt." for s in view.success)

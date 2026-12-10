@@ -66,7 +66,7 @@ Lad Flask køre, og åbn en anden terminal i projektets rodmappe:
 uv run python -m streamlit run frontend/main.py
 ```
 
-Åbn http://localhost:8501 og tryk på **Test forbindelse**. Når Flask kører på port 5001, vises en bekræftelse. Hvis Flask er stoppet, vises en fejlbesked.
+Åbn http://localhost:8501 og log ind eller opret en bruger. Loginstatus og logout vises øverst. Administratorer starter i et overblik med separate bokse til investorpladser og henvendelser; investorer ser projektoversigten.
 
 ## Planlagte endpoints
 

@@ -11,6 +11,10 @@ def show_inquiry(project_id: int) -> None:
         st.info("Log ind for at sende en henvendelse.")
         return
 
+    # Administratorer følger op i adminpanelet og skal ikke udfylde formularen.
+    if user.get("rolle") == "admin":
+        return
+
     st.subheader("Bed om at blive kontaktet")
     st.write("Henvendelsen er uforpligtende og reserverer ikke en investorplads.")
     st.caption(

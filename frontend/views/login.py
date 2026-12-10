@@ -4,7 +4,7 @@ import streamlit as st
 from frontend.api_client import get_current_user, login, logout
 
 
-def show_login() -> None:
+def refresh_session() -> bool:
     # Hver Streamlit-session får sin egen klient og sine egne cookies.
     if "api_client" not in st.session_state:
         st.session_state.api_client = httpx.Client()
@@ -28,28 +28,36 @@ def show_login() -> None:
                 st.error("Kunne ikke kontrollere loginstatus. Prøv igen.")
                 if st.button("Prøv igen", key="retry_auth"):
                     st.rerun()
-                return
+                return False
         except (httpx.RequestError, ValueError, TypeError, AttributeError):
             st.error("Kunne ikke kontrollere loginstatus. Kontrollér forbindelsen.")
             if st.button("Prøv igen", key="retry_connection"):
                 st.rerun()
-            return
+            return False
 
-    if "user" in st.session_state:
-        st.success(f"Du er logget ind som {st.session_state.user['navn']}.")
-        if st.button("Log ud"):
-            try:
-                logout(client)
-            except httpx.HTTPError:
-                st.error("Kunne ikke logge ud. Kontrollér forbindelsen og prøv igen.")
-            else:
-                # Ryd både cookies og profil, og vis loginformularen igen.
-                client.cookies.clear()
-                st.session_state.pop("user", None)
-                st.session_state.logout_message = True
-                st.rerun()
-        return
+    return True
 
+
+def show_account() -> None:
+    client = st.session_state.api_client
+    user = st.session_state.user
+    st.caption(f"Logget ind som {user['navn']}")
+    if st.button("Log ud", key="logout"):
+        try:
+            logout(client)
+        except httpx.HTTPError:
+            st.error("Kunne ikke logge ud. Kontrollér forbindelsen og prøv igen.")
+        else:
+            # Fjern brugerens session og valg, før loginformularen vises igen.
+            client.cookies.clear()
+            st.session_state.pop("user", None)
+            st.session_state.pop("valgt_projekt_id", None)
+            st.session_state.pop("admin_navigation", None)
+            st.session_state.logout_message = True
+            st.rerun()
+
+
+def show_login() -> None:
     if st.session_state.pop("logout_message", False):
         st.success("Du er logget ud.")
 
