@@ -21,6 +21,11 @@ def create_app() -> Flask:
     # Slå Secure til, når appen kører med HTTPS.
     app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE") == "1"
 
+    # Resend kræver ingen ekstra pakke: vi bruger httpx og miljøvariabler.
+    app.config["RESEND_API_KEY"] = os.environ.get("RESEND_API_KEY", "")
+    app.config["RESEND_FROM_EMAIL"] = os.environ.get("RESEND_FROM_EMAIL", "")
+    app.config["FARGIN_EMAIL"] = os.environ.get("FARGIN_EMAIL", "")
+
     # Gem den lokale database i instance/, som er udelukket fra Git.
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     app.config["DATABASE"] = str(Path(app.instance_path) / "fargin.sqlite")

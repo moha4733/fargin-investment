@@ -72,7 +72,7 @@ def send_inquiry(
             "email": email,
             "telefon": telefon,
         },
-        timeout=5.0,
+        timeout=30.0,
     )
     response.raise_for_status()
     return response.json()

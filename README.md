@@ -109,6 +109,11 @@ Gem aldrig nøglen i Git. Ved HTTPS sættes også `COOKIE_SECURE=1`. Logout rydd
 
 Log ind, vælg **Se projekt**, og udfyld formularen **Bed om at blive kontaktet**. En henvendelse er uforpligtende og reserverer ingen plads. Der kan gemmes én henvendelse pr. bruger pr. projekt.
 
-Kontaktoplysningerne opdaterer din brugerprofil. Hvis du ændrer e-mail, skal den nye e-mail bruges ved næste login. Kvitteringen vises på skærmen; e-mailafsendelse kommer senere.
+Kontaktoplysningerne opdaterer din brugerprofil. Hvis du ændrer e-mail, skal den nye e-mail bruges ved næste login. Kvitteringen vises på skærmen. Efter gemning forsøges også separate e-mails til investoren og Fargin Investment; en mailfejl sletter ikke henvendelsen.
 
 `tests/test_inquiries.py` tester API, loginbeskyttelse, validering, dubletter, samlet gemning og uændret pladsantal. En Streamlit-test gennemfører indsendelsen via en rigtig Flask-testserver med en midlertidig database.
+
+
+## E-mail med Resend
+
+Se [mailvejledningen](docs/email.md) for miljøvariabler, test og fejlhåndtering. Kopiér `.env.example` lokalt og konfigurer `RESEND_API_KEY`, `RESEND_FROM_EMAIL` og `FARGIN_EMAIL`. Uden opsætning gemmes henvendelser fortsat, men der sendes ingen mails.
