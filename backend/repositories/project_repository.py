@@ -1,0 +1,39 @@
+from backend.db import get_db
+from backend.models.project import Project
+
+
+# Henter åbne projekter fra SQLite og omsætter rækkerne til Project-objekter.
+def get_open_projects() -> list[Project]:
+    db = get_db()
+
+    rows = db.execute(
+        """
+        SELECT projekt_id, titel, beliggenhed, beskrivelse, minimum_ore,
+               loebetid_maaneder, pladser_i_alt, optagede_pladser,
+               afkastscenarie, risici, salgsvilkaar, status
+        FROM projekt
+        WHERE status = ?
+        ORDER BY projekt_id
+        """,
+        ("aabent",),
+    ).fetchall()
+
+    projects = []
+    for row in rows:
+        project = Project(
+            project_id=row["projekt_id"],
+            title=row["titel"],
+            beliggenhed=row["beliggenhed"],
+            beskrivelse=row["beskrivelse"],
+            minimum_ore=row["minimum_ore"],
+            lobetid_maaneder=row["loebetid_maaneder"],
+            pladser_i_alt=row["pladser_i_alt"],
+            optagede_pladser=row["optagede_pladser"],
+            afkastscenarie=row["afkastscenarie"],
+            ricisi=row["risici"],
+            salgvilkaar=row["salgsvilkaar"],
+            status=row["status"],
+        )
+        projects.append(project)
+
+    return projects
