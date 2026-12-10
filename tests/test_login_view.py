@@ -49,8 +49,24 @@ def test_login_form_with_real_backend(server_url):
         client = app.session_state.api_client
         other_client = other.session_state.api_client
         try:
+            assert not app.header
             submit(app, "test@example.com", "TestPassword123!")
             assert "Test Investor" in app.success[0].value
+            assert "Åbne projekter" in [heading.value for heading in app.header]
+            assert any("3 af 8" in item.value for item in app.markdown)
+            assert not other.header
+            app.button(key="se-projekt-1").click().run()
+            assert not app.exception
+            assert "Ejendomsprojekt i Hvidovre" in [
+                heading.value for heading in app.header
+            ]
+            next(
+                button
+                for button in app.button
+                if button.label == "Tilbage til projekter"
+            ).click().run()
+            assert not app.exception
+            assert "Åbne projekter" in [heading.value for heading in app.header]
             # Samme klient kan bruge cookien til at hente aktuel bruger.
             assert client.get(f"{server_url}/api/auth/me").status_code == 200
             assert other_client.get(f"{server_url}/api/auth/me").status_code == 401
@@ -61,6 +77,7 @@ def test_login_form_with_real_backend(server_url):
                 button for button in app.button if button.label == "Log ud"
             ).click().run()
             assert "Du er logget ud" in app.success[0].value
+            assert not app.header
             assert client.get(f"{server_url}/api/auth/me").status_code == 401
             submit(app, "test@example.com", "forkert")
             assert "Forkert e-mail" in app.error[0].value

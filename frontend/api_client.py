@@ -13,6 +13,12 @@ def get_health() -> dict[str, str]:
     return response.json()
 
 
+def get_projects(client: httpx.Client) -> list[dict]:
+    response = client.get(f"{API_URL}/api/projects", timeout=5.0)
+    response.raise_for_status()
+    return response.json()
+
+
 def login(client: httpx.Client, email: str, password: str) -> dict:
     # Brug samme klient, så Flask-sessionens cookie huskes efter login.
     response = client.post(
