@@ -1,6 +1,6 @@
 # API-endpoints til fælles livekodning
 
-Kun `GET /api/health` er implementeret. Alle andre endpoints i tabellen er en plan, som vi selv skal kode. De er ikke registreret i Flask endnu. Controllerfilerne indeholder kun en import af Flask-klassen `Blueprint`; der er ingen endpoint-funktioner eller login- og rollekontrol.
+`GET /api/health` og de fire auth-endpoints er implementeret. Projekt-, henvendelses- og admin-endpoints er stadig planer og ikke registreret i Flask. Auth bruger en signeret session-cookie; login returnerer 200, ugyldigt input 400 og forkert login eller manglende session 401. Logout kræver en gyldig session.
 
 | Metode | URL | Formål | Planlagt adgang |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Endpointet planlægges i `auth_controller.py` og kan kaldes uden login.
 - Svar med `400 Bad Request` ved ugyldigt input og `409 Conflict`, hvis e-mailen allerede er registreret.
 - Efter oprettelse logger brugeren ind gennem `/api/auth/login`.
 
-Dette er kun planen; implementeringen skriver vi selv under livekodning.
+Registrerings-endpointet er implementeret med svarene beskrevet ovenfor.
 
 ## Se registrerede routes
 
