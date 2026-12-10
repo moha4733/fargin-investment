@@ -4,7 +4,7 @@ class Project:
     beliggenhed: str
     beskrivelse: str
     minimum_ore: int
-    lobetid_maaneder: int
+    forventet_afkast_promille: int
     pladser_i_alt: int
     optagede_pladser: int
     afkastscenarie: str
@@ -20,7 +20,7 @@ class Project:
         beliggenhed: str,
         beskrivelse: str,
         minimum_ore: int,
-        lobetid_maaneder: int,
+        forventet_afkast_promille: int,
         pladser_i_alt: int,
         optagede_pladser: int,
         afkastscenarie: str,
@@ -33,7 +33,7 @@ class Project:
         self.beliggenhed = beliggenhed
         self.beskrivelse = beskrivelse
         self.minimum_ore = minimum_ore
-        self.lobetid_maaneder = lobetid_maaneder
+        self.forventet_afkast_promille = forventet_afkast_promille
         self.pladser_i_alt = pladser_i_alt
         self.optagede_pladser = optagede_pladser
         self.afkastscenarie = afkastscenarie

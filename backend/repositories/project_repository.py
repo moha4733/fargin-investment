@@ -9,7 +9,7 @@ def get_open_projects() -> list[Project]:
     rows = db.execute(
         """
         SELECT projekt_id, titel, beliggenhed, beskrivelse, minimum_ore,
-               loebetid_maaneder, pladser_i_alt, optagede_pladser,
+               forventet_afkast_promille, pladser_i_alt, optagede_pladser,
                afkastscenarie, risici, salgsvilkaar, status
         FROM projekt
         WHERE status = ?
@@ -26,7 +26,7 @@ def get_open_projects() -> list[Project]:
             beliggenhed=row["beliggenhed"],
             beskrivelse=row["beskrivelse"],
             minimum_ore=row["minimum_ore"],
-            lobetid_maaneder=row["loebetid_maaneder"],
+            forventet_afkast_promille=row["forventet_afkast_promille"],
             pladser_i_alt=row["pladser_i_alt"],
             optagede_pladser=row["optagede_pladser"],
             afkastscenarie=row["afkastscenarie"],
@@ -46,7 +46,7 @@ def get_open_project_by_id(project_id: int) -> Project | None:
     row = db.execute(
         """
         SELECT projekt_id, titel, beliggenhed, beskrivelse, minimum_ore,
-               loebetid_maaneder, pladser_i_alt, optagede_pladser,
+               forventet_afkast_promille, pladser_i_alt, optagede_pladser,
                afkastscenarie, risici, salgsvilkaar, status
         FROM projekt
         WHERE projekt_id = ? AND status = ?
@@ -63,7 +63,7 @@ def get_open_project_by_id(project_id: int) -> Project | None:
         beliggenhed=row["beliggenhed"],
         beskrivelse=row["beskrivelse"],
         minimum_ore=row["minimum_ore"],
-        lobetid_maaneder=row["loebetid_maaneder"],
+        forventet_afkast_promille=row["forventet_afkast_promille"],
         pladser_i_alt=row["pladser_i_alt"],
         optagede_pladser=row["optagede_pladser"],
         afkastscenarie=row["afkastscenarie"],

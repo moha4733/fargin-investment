@@ -17,7 +17,7 @@ INSERT INTO projekt (
     beliggenhed,
     beskrivelse,
     minimum_ore,
-    loebetid_maaneder,
+    forventet_afkast_promille,
     pladser_i_alt,
     optagede_pladser,
     afkastscenarie,
@@ -30,11 +30,11 @@ INSERT INTO projekt (
     'Fra slidt murstensejendom til moderne byhus',
     'Esbjerg',
     'En klassisk murstensejendom på en hjørnegrund renoveres til seks ejerlejligheder med store vinduespartier og tagterrasse.',
-    17500000,
-    36,
+    75000000,
+    42,
     10,
     4,
-    'Fiktivt regneeksempel: 4 % af 175.000 kr. svarer til 7.000 kr. før skat på ét år.',
+    'Fiktivt regneeksempel: 4,2 % af 750.000 kr. svarer til 31.500 kr. om året før skat.',
     'Skjulte skader i bygningen kan gøre renoveringen dyrere. Investoren kan tabe penge.',
     'Salg af andelen følger projektets aftalevilkår og kan kræve en køber.',
     'aabent'
@@ -44,11 +44,11 @@ INSERT INTO projekt (
     'Byliv ved åen i hjertet af Aarhus',
     'Aarhus',
     'Ti ejerlejligheder fra ét til fire værelser på Åboulevarden, tæt på caféer, butikker og uddannelsessteder.',
-    30000000,
-    24,
+    100000000,
+    38,
     14,
     8,
-    'Fiktivt regneeksempel: 4 % af 300.000 kr. svarer til 12.000 kr. før skat på ét år.',
+    'Fiktivt regneeksempel: 3,8 % af 1.000.000 kr. svarer til 38.000 kr. om året før skat.',
     'Forsinkelser og lavere salgspriser end forventet kan påvirke afkastet. Investoren kan tabe penge.',
     'Salg af andelen følger projektets aftalevilkår og kan kræve en køber.',
     'aabent'
@@ -56,36 +56,40 @@ INSERT INTO projekt (
 (
     7, 'Boliger ved Roskilde Fjord', 'Roskilde',
     'Ni rummelige ejerlejligheder med altan eller terrasse i en klassisk ejendom tæt på fjorden og havnen.',
-    20000000, 30, 8, 3,
-    'Fiktivt regneeksempel: 4 % af 200.000 kr. svarer til 8.000 kr. før skat på ét år.',
+    125000000, 40, 8, 3,
+    'Fiktivt regneeksempel: 4,0 % af 1.250.000 kr. svarer til 50.000 kr. om året før skat.',
     'Skjulte skader kan gøre arbejdet dyrere. Investoren kan tabe penge.',
     'Salg af andelen følger projektets aftalevilkår og kan kræve en køber.', 'aabent'
 ),
 (
     8, 'Klassisk bygård i Odense centrum', 'Odense',
     'En bygård på Nørregade moderniseres til otte ejerlejligheder med nye køkkener, bad og energiforbedringer.',
-    22500000, 30, 10, 4,
-    'Fiktivt regneeksempel: 4 % af 225.000 kr. svarer til 9.000 kr. før skat på ét år.',
+    80000000, 43, 10, 4,
+    'Fiktivt regneeksempel: 4,3 % af 800.000 kr. svarer til 34.400 kr. om året før skat.',
     'Materialepriser og forsinkelser kan øge omkostningerne. Investoren kan tabe penge.',
     'Salg af andelen følger projektets aftalevilkår og kan kræve en køber.', 'aabent'
 ),
 (
     9, 'Klassisk Amager-karré tæt på strand og metro', 'København',
     'Tolv ejerlejligheder i en rød murstensejendom i Sundbyøster, tæt på metroen og Amager Strand.',
-    35000000, 42, 14, 8,
-    'Fiktivt regneeksempel: 4 % af 350.000 kr. svarer til 14.000 kr. før skat på ét år.',
+    150000000, 35, 14, 8,
+    'Fiktivt regneeksempel: 3,5 % af 1.500.000 kr. svarer til 52.500 kr. om året før skat.',
     'Lavere salgspriser eller forsinkelser kan påvirke afkastet. Investoren kan tabe penge.',
     'Salg af andelen følger projektets aftalevilkår og kan kræve en køber.', 'aabent'
 ),
 (
     10, 'Nybyggeri med gavlhuse i Silkeborg', 'Silkeborg',
     'Syv nye boliger i røde mursten med altaner eller terrasser og butikker i stueetagen.',
-    27500000, 36, 12, 5,
-    'Fiktivt regneeksempel: 4 % af 275.000 kr. svarer til 11.000 kr. før skat på ét år.',
+    60000000, 45, 12, 5,
+    'Fiktivt regneeksempel: 4,5 % af 600.000 kr. svarer til 27.000 kr. om året før skat.',
     'Byggetilladelser og entreprenørarbejde kan forsinke projektet. Investoren kan tabe penge.',
     'Salg af andelen følger projektets aftalevilkår og kan kræve en køber.', 'aabent'
 )
-ON CONFLICT(projekt_id) DO NOTHING;
+-- Opdatér beløb og afkast på eksempelprojekterne; optagede pladser bevares.
+ON CONFLICT(projekt_id) DO UPDATE SET
+    minimum_ore = excluded.minimum_ore,
+    forventet_afkast_promille = excluded.forventet_afkast_promille,
+    afkastscenarie = excluded.afkastscenarie;
 
 INSERT INTO projektbillede (billede_id, projekt_id, filsti, billedtype, alt_tekst) VALUES
     (1, 5, 'projects/esbjerg/foer.webp', 'grund', 'Esbjerg: Ejendommen før renovering'),

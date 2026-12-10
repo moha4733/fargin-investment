@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS projekt (
     beliggenhed TEXT NOT NULL,
     beskrivelse TEXT NOT NULL,
     minimum_ore INTEGER NOT NULL CHECK (minimum_ore > 0),
-    loebetid_maaneder INTEGER NOT NULL CHECK (loebetid_maaneder > 0),
+    -- Forventet årligt afkast i promille, fx 42 = 4,2 %.
+    forventet_afkast_promille INTEGER NOT NULL CHECK (forventet_afkast_promille > 0),
     pladser_i_alt INTEGER NOT NULL CHECK (pladser_i_alt > 0),
     optagede_pladser INTEGER NOT NULL DEFAULT 0
         CHECK (optagede_pladser BETWEEN 0 AND pladser_i_alt),

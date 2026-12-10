@@ -16,7 +16,9 @@ with title_column:
     st.title("Fargin Investment")
 with account_column:
     if "user" in st.session_state:
-        show_account()
+        # Placér kontoinfo og Log ud helt ude til højre.
+        with st.container(horizontal_alignment="right"):
+            show_account()
 
 if not session_ok:
     st.stop()

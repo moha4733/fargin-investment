@@ -31,7 +31,7 @@ def show_inquiry(project_id: int) -> None:
             value=user.get("telefon") or "",
             key=f"{key}_telefon",
         )
-        submitted = st.form_submit_button("Send henvendelse")
+        submitted = st.form_submit_button("Send henvendelse", width="stretch")
     if submitted:
         try:
             # Backend validerer input og gemmer kontaktdata og henvendelse samlet.
