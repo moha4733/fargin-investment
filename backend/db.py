@@ -26,6 +26,17 @@ def close_db(error: BaseException | None = None) -> None:
         db.close()
 
 
+def migrate_projekt_columns(db: sqlite3.Connection) -> None:
+    # Ældre databaser har løbetid i stedet for forventet afkast.
+    # Omdøb kolonnen; seed.sql sætter derefter de rigtige afkasttal.
+    kolonner = {row["name"] for row in db.execute("PRAGMA table_info(projekt)")}
+    if "loebetid_maaneder" in kolonner:
+        db.execute(
+            "ALTER TABLE projekt "
+            "RENAME COLUMN loebetid_maaneder TO forventet_afkast_promille"
+        )
+
+
 # Gør funktionen til terminalkommandoen: flask --app backend init-db.
 @click.command("init-db")
 # Giver kommandoen adgang til appens indstillinger og g.
@@ -38,6 +49,7 @@ def init_db_command() -> None:
     try:
         # Læs og kør SQL: først tabellerne, derefter eksempelprojektet.
         db.executescript((sql_folder / "schema.sql").read_text(encoding="utf-8"))
+        migrate_projekt_columns(db)
         db.executescript((sql_folder / "seed.sql").read_text(encoding="utf-8"))
         # Gem eventuelle ændringer, som endnu ikke er gemt.
         db.commit()

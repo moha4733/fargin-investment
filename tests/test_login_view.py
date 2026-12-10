@@ -59,12 +59,13 @@ def test_login_form_with_real_backend(server_url):
             assert not other.header
             app.button(key="se-projekt-5").click().run()
             assert not app.exception
-            assert "Fra slidt murstensejendom til moderne byhus" in [
-                heading.value for heading in app.header
-            ]
             detaljer = [item.value for item in app.markdown]
+            assert any(
+                "Fra slidt murstensejendom til moderne byhus" in tekst
+                for tekst in detaljer
+            )
             assert any("seks ejerlejligheder" in tekst for tekst in detaljer)
-            assert "Løbetid: 36 måneder" in detaljer
+            assert any("4,2 % om året" in tekst for tekst in detaljer)
             next(
                 button
                 for button in app.button
@@ -94,24 +95,31 @@ def test_login_form_with_real_backend(server_url):
 
 
 @pytest.mark.parametrize(
-    "project_id, by, titel, beskrivelse, loebetid, antal_billeder",
+    "project_id, by, titel, beskrivelse, afkast, antal_billeder",
     [
         (
             5,
             "Esbjerg",
             "Fra slidt murstensejendom til moderne byhus",
             "seks ejerlejligheder",
-            36,
+            "4,2 %",
             3,
         ),
-        (6, "Aarhus", "Byliv ved åen i hjertet af Aarhus", "Ti ejerlejligheder", 24, 6),
-        (7, "Roskilde", "Boliger ved Roskilde Fjord", "Ni rummelige", 30, 3),
+        (
+            6,
+            "Aarhus",
+            "Byliv ved åen i hjertet af Aarhus",
+            "Ti ejerlejligheder",
+            "3,8 %",
+            6,
+        ),
+        (7, "Roskilde", "Boliger ved Roskilde Fjord", "Ni rummelige", "4,0 %", 3),
         (
             8,
             "Odense",
             "Klassisk bygård i Odense centrum",
             "otte ejerlejligheder",
-            30,
+            "4,3 %",
             3,
         ),
         (
@@ -119,7 +127,7 @@ def test_login_form_with_real_backend(server_url):
             "København",
             "Klassisk Amager-karré tæt på strand og metro",
             "Tolv ejerlejligheder",
-            42,
+            "3,5 %",
             3,
         ),
         (
@@ -127,13 +135,13 @@ def test_login_form_with_real_backend(server_url):
             "Silkeborg",
             "Nybyggeri med gavlhuse i Silkeborg",
             "Syv nye boliger",
-            36,
+            "4,5 %",
             3,
         ),
     ],
 )
 def test_seed_project_details(
-    server_url, project_id, by, titel, beskrivelse, loebetid, antal_billeder
+    server_url, project_id, by, titel, beskrivelse, afkast, antal_billeder
 ):
     with patch.object(api_client, "API_URL", server_url):
         app = AppTest.from_file(
@@ -142,17 +150,19 @@ def test_seed_project_details(
         try:
             submit(app, "test@example.com", "TestPassword123!")
             projektknapper = {
-                button.key for button in app.button if button.label == "Se projekt"
+                button.key
+                for button in app.button
+                if button.label.startswith("Se projekt")
             }
             assert projektknapper == {f"se-projekt-{id_}" for id_ in range(5, 11)}
             assert len(app.image) == len(projektknapper)
             app.button(key=f"se-projekt-{project_id}").click().run(timeout=10)
             assert not app.exception
-            assert titel in [heading.value for heading in app.header]
             detaljer = [item.value for item in app.markdown]
-            assert f"Beliggenhed: {by}" in detaljer
+            assert any(titel in tekst for tekst in detaljer)
+            assert any(f'"fi-chip">{by}<' in tekst for tekst in detaljer)
             assert any(beskrivelse in tekst for tekst in detaljer)
-            assert f"Løbetid: {loebetid} måneder" in detaljer
+            assert any(f"{afkast} om året" in tekst for tekst in detaljer)
             assert len(app.image) == antal_billeder
             if project_id in (6, 7, 8, 9):
                 assert app.image[1].captions == [

@@ -1,0 +1,9 @@
+# Fælles farvetema for alle sider, både investor og admin.
+[theme]
+base = "dark"
+primaryColor = "#c9ad8d"
+backgroundColor = "#14302c"
+secondaryBackgroundColor = "#1d3d38"
+textColor = "#efe6da"
+borderColor = "#2f4f4a"
+headingFont = "serif"

@@ -28,7 +28,8 @@ def test_init_db_preserves_existing_data(app):
         }
         assert tables == {"bruger", "projekt", "henvendelse", "projektbillede"}
         project = db.execute("SELECT * FROM projekt WHERE projekt_id = 5").fetchone()
-        assert project["minimum_ore"] == 17500000
+        assert project["minimum_ore"] == 75000000
+        assert project["forventet_afkast_promille"] == 42
         assert project["pladser_i_alt"] - project["optagede_pladser"] == 6
         # Denne ændring skal bevares, når init-db køres igen.
         db.execute("UPDATE projekt SET optagede_pladser = 6 WHERE projekt_id = 5")
@@ -125,8 +126,8 @@ def test_project_details_returns_fields_for_open_project(app):
         "title": "Fra slidt murstensejendom til moderne byhus",
         "beliggenhed": "Esbjerg",
         "beskrivelse": row["beskrivelse"],
-        "minimum_ore": 17500000,
-        "loebetid_maaneder": 36,
+        "minimum_ore": 75000000,
+        "forventet_afkast_promille": 42,
         "pladser_i_alt": 10,
         "ledige_pladser": 6,
         "afkastscenarie": row["afkastscenarie"],
@@ -151,3 +152,45 @@ def test_project_details_returns_404_for_missing_and_closed_project(app):
         response = client.get(f"/api/projects/{project_id}")
         assert response.status_code == 404
         assert response.get_json() == {"error": "Projektet blev ikke fundet"}
+
+
+def test_init_db_migrates_loebetid_to_forventet_afkast(tmp_path):
+    # En database fra før ændringen har løbetid og gamle minimumsbeløb.
+    app = create_app()
+    app.config.update(TESTING=True, DATABASE=str(tmp_path / "gammel.sqlite"))
+    with sqlite3.connect(app.config["DATABASE"]) as db:
+        db.executescript(
+            """
+            CREATE TABLE projekt (
+                projekt_id INTEGER PRIMARY KEY,
+                titel TEXT NOT NULL,
+                beliggenhed TEXT NOT NULL,
+                beskrivelse TEXT NOT NULL,
+                minimum_ore INTEGER NOT NULL CHECK (minimum_ore > 0),
+                loebetid_maaneder INTEGER NOT NULL CHECK (loebetid_maaneder > 0),
+                pladser_i_alt INTEGER NOT NULL CHECK (pladser_i_alt > 0),
+                optagede_pladser INTEGER NOT NULL DEFAULT 0,
+                afkastscenarie TEXT NOT NULL,
+                risici TEXT NOT NULL,
+                salgsvilkaar TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'kladde'
+            );
+            INSERT INTO projekt VALUES (5, 'Gammel', 'Esbjerg', 'Tekst', 17500000,
+                36, 10, 7, 'Gammelt scenarie', 'Risiko', 'Vilkår', 'aabent');
+            """
+        )
+    db.close()
+
+    result = app.test_cli_runner().invoke(args=["init-db"])
+    assert result.exit_code == 0, result.output
+
+    with app.app_context():
+        project = (
+            get_db().execute("SELECT * FROM projekt WHERE projekt_id = 5").fetchone()
+        )
+    # sqlite3.Row tjekker værdier med "in", så kolonnenavne kræver keys().
+    assert "loebetid_maaneder" not in project.keys()  # noqa: SIM118
+    assert project["forventet_afkast_promille"] == 42
+    assert project["minimum_ore"] == 75000000
+    # Administratorens pladsantal bevares.
+    assert project["optagede_pladser"] == 7

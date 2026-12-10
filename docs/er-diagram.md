@@ -23,6 +23,7 @@ I diagrammet betyder `1` præcis én, og `0..*` betyder nul eller mange.
 ## Forretningsregler
 
 - Minimumsinvesteringen gemmes som et helt antal øre.
+- Det forventede årlige afkast gemmes i promille i `forventet_afkast_promille`, fx 42 = 4,2 %. Den forventede udbetaling om året beregnes som minimum × afkast.
 - Ledige pladser beregnes som `pladser_i_alt - optagede_pladser`. Antallet af optagede pladser må ligge mellem nul og antallet af pladser i alt.
 - En henvendelse reserverer ingen plads. En administrator hos Fargin Investment opdaterer pladsantallet efter godkendelse.
 - Et afkastscenarie beskriver et regneeksempel for det fiktive projekt.

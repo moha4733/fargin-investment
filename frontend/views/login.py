@@ -41,7 +41,7 @@ def refresh_session() -> bool:
 def show_account() -> None:
     client = st.session_state.api_client
     user = st.session_state.user
-    st.caption(f"Logget ind som {user['navn']}")
+    st.caption(f"Logget ind som {user['navn']}", width="content")
     if st.button("Log ud", key="logout"):
         try:
             logout(client)
