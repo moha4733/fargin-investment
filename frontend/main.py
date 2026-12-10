@@ -1,7 +1,7 @@
 import httpx
 import streamlit as st
 
-from frontend.api_client import get_health
+from frontend.api_client import get_health, get_projects
 from frontend.views.projects import show_project_details, show_projects
 
 st.set_page_config(page_title="Fargin Investment")
@@ -24,28 +24,32 @@ if st.button("Test forbindelse"):
     except ValueError:
         st.error("Backenden returnerede et ugyldigt JSON-svar.")
 
-example_projects = [
-    {
-        "project_id": 1,
-        "title": "Ejendomsprojekt i Hvidovre",
-        "beliggenhed": "Hvidovre",
-        "minimum_ore": 25000000,
-        "pladser_i_alt": 8,
-        "ledige_pladser": 3,
-    }
-]
+client = st.session_state.get("api_client")
 
-# Find projektet med det ID, som knappen "Se projekt" gemte.
-valgt_id = st.session_state.get("valgt_projekt_id")
-valgt_projekt = None
-
-for project in example_projects:
-    if project["project_id"] == valgt_id:
-        valgt_projekt = project
-        break
-
-# Vis oversigten, når der ikke er valgt et projekt.
-if valgt_projekt is None:
-    show_projects(example_projects)
+if client is None:
+    st.info("Log ind for at se åbne projekter.")
 else:
-    show_project_details(valgt_projekt)
+    try:
+        projects = get_projects(client)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 401:
+            st.warning("Log ind igen for at se projekterne.")
+        else:
+            st.error("Projekterne kunne ikke hentes.")
+    except httpx.RequestError:
+        st.error("Kan ikke kontakte backenden. Kontrollér, at Flask kører.")
+    except ValueError:
+        st.error("Backenden returnerede et ugyldigt JSON-svar.")
+    else:
+        valgt_id = st.session_state.get("valgt_projekt_id")
+        valgt_projekt = None
+
+        for project in projects:
+            if project["project_id"] == valgt_id:
+                valgt_projekt = project
+                break
+
+        if valgt_projekt is None:
+            show_projects(projects)
+        else:
+            show_project_details(valgt_projekt)

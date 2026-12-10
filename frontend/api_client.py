@@ -11,3 +11,9 @@ def get_health() -> dict[str, str]:
     response.raise_for_status()
     # Omdan JSON-svaret til Python-data, her en dictionary.
     return response.json()
+
+
+def get_projects(client: httpx.Client) -> list[dict]:
+    response = client.get(f"{API_URL}/api/projects", timeout=5.0)
+    response.raise_for_status()
+    return response.json()
