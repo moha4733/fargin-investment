@@ -53,13 +53,16 @@ def test_login_form_with_real_backend(server_url):
             submit(app, "test@example.com", "TestPassword123!")
             assert "Test Investor" in app.success[0].value
             assert "Åbne projekter" in [heading.value for heading in app.header]
-            assert any("3 af 8" in item.value for item in app.markdown)
+            assert any("6 af 10" in item.value for item in app.markdown)
             assert not other.header
-            app.button(key="se-projekt-1").click().run()
+            app.button(key="se-projekt-5").click().run()
             assert not app.exception
-            assert "Ejendomsprojekt i Hvidovre" in [
+            assert "Fra slidt murstensejendom til moderne byhus" in [
                 heading.value for heading in app.header
             ]
+            detaljer = [item.value for item in app.markdown]
+            assert any("seks ejerlejligheder" in tekst for tekst in detaljer)
+            assert "Løbetid: 36 måneder" in detaljer
             next(
                 button
                 for button in app.button
@@ -86,6 +89,101 @@ def test_login_form_with_real_backend(server_url):
         finally:
             client.close()
             other_client.close()
+
+
+@pytest.mark.parametrize(
+    "project_id, by, titel, beskrivelse, loebetid, antal_billeder",
+    [
+        (
+            5,
+            "Esbjerg",
+            "Fra slidt murstensejendom til moderne byhus",
+            "seks ejerlejligheder",
+            36,
+            3,
+        ),
+        (6, "Aarhus", "Byliv ved åen i hjertet af Aarhus", "Ti ejerlejligheder", 24, 6),
+        (7, "Roskilde", "Boliger ved Roskilde Fjord", "Ni rummelige", 30, 3),
+        (
+            8,
+            "Odense",
+            "Klassisk bygård i Odense centrum",
+            "otte ejerlejligheder",
+            30,
+            3,
+        ),
+        (
+            9,
+            "København",
+            "Klassisk Amager-karré tæt på strand og metro",
+            "Tolv ejerlejligheder",
+            42,
+            3,
+        ),
+        (
+            10,
+            "Silkeborg",
+            "Nybyggeri med gavlhuse i Silkeborg",
+            "Syv nye boliger",
+            36,
+            3,
+        ),
+    ],
+)
+def test_seed_project_details(
+    server_url, project_id, by, titel, beskrivelse, loebetid, antal_billeder
+):
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        try:
+            submit(app, "test@example.com", "TestPassword123!")
+            projektknapper = {
+                button.key for button in app.button if button.label == "Se projekt"
+            }
+            assert projektknapper == {f"se-projekt-{id_}" for id_ in range(5, 11)}
+            assert len(app.image) == len(projektknapper)
+            app.button(key=f"se-projekt-{project_id}").click().run(timeout=10)
+            assert not app.exception
+            assert titel in [heading.value for heading in app.header]
+            detaljer = [item.value for item in app.markdown]
+            assert f"Beliggenhed: {by}" in detaljer
+            assert any(beskrivelse in tekst for tekst in detaljer)
+            assert f"Løbetid: {loebetid} måneder" in detaljer
+            assert len(app.image) == antal_billeder
+            if project_id in (6, 7, 8, 9):
+                assert app.image[1].captions == [
+                    f"{by}: Visualisering af planlagt projekt"
+                ]
+            for billede in app.image:
+                assert billede.captions[0].startswith(f"{by}:")
+                assert "/media/" in billede.value[0]
+        finally:
+            app.session_state.api_client.close()
+
+
+def test_missing_project_can_return_to_overview(server_url):
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        try:
+            submit(app, "test@example.com", "TestPassword123!")
+            app.session_state["valgt_projekt_id"] = 99999
+            app.run()
+            assert not app.exception
+            assert app.error[0].value == "Projektet er ikke længere tilgængeligt."
+
+            next(
+                button
+                for button in app.button
+                if button.label == "Tilbage til projekter"
+            ).click().run()
+            assert not app.exception
+            assert "Åbne projekter" in [heading.value for heading in app.header]
+        finally:
+            app.session_state.api_client.close()
 
 
 def test_empty_input():
