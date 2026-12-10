@@ -87,3 +87,52 @@ def test_health_still_works(app):
     response = app.test_client().get("/api/health")
     assert response.status_code == 200
     assert response.json == {"status": "ok"}
+
+
+def test_project_details_requires_login(app):
+    response = app.test_client().get("/api/projects/1")
+    assert response.status_code == 401
+    assert response.get_json() == {"error": "Du skal være logget ind"}
+
+
+def test_project_details_returns_fields_for_open_project(app):
+    app.config["SECRET_KEY"] = "kun-til-test"
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["bruger_id"] = 1
+
+    response = client.get("/api/projects/1")
+    assert response.status_code == 200
+    with app.app_context():
+        row = get_db().execute("SELECT * FROM projekt WHERE projekt_id = 1").fetchone()
+
+    assert response.get_json() == {
+        "project_id": 1,
+        "title": "Ejendomsprojekt i Hvidovre",
+        "beliggenhed": "Hvidovre",
+        "beskrivelse": row["beskrivelse"],
+        "minimum_ore": 25000000,
+        "loebetid_maaneder": 36,
+        "pladser_i_alt": 8,
+        "ledige_pladser": 3,
+        "afkastscenarie": row["afkastscenarie"],
+        "risici": row["risici"],
+        "salgsvilkaar": row["salgsvilkaar"],
+    }
+
+
+def test_project_details_returns_404_for_missing_and_closed_project(app):
+    app.config["SECRET_KEY"] = "kun-til-test"
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["bruger_id"] = 1
+
+    with app.app_context():
+        db = get_db()
+        db.execute("UPDATE projekt SET status = 'lukket' WHERE projekt_id = 1")
+        db.commit()
+
+    for project_id in (1, 99999):
+        response = client.get(f"/api/projects/{project_id}")
+        assert response.status_code == 404
+        assert response.get_json() == {"error": "Projektet blev ikke fundet"}
