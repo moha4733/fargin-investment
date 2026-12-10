@@ -1,7 +1,10 @@
+import os
+import secrets
 from pathlib import Path
 
 from flask import Flask
 
+from backend.controllers.auth_controller import bp as auth_bp
 from backend.controllers.project_controller import project_bp
 from backend.db import close_db, init_db_command
 
@@ -9,6 +12,13 @@ from backend.db import close_db, init_db_command
 def create_app() -> Flask:
     # Opret Flask-appen. __name__ fortæller Flask, hvilket modul den tilhører.
     app = Flask(__name__)
+
+    # Nøglen underskriver session-cookien. Lokal fallback skifter ved genstart.
+    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    # Slå Secure til, når appen kører med HTTPS.
+    app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE") == "1"
 
     # Gem den lokale database i instance/, som er udelukket fra Git.
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
@@ -18,6 +28,9 @@ def create_app() -> Flask:
     # Registrér init-db, så vi kan oprette databasen fra terminalen.
     app.cli.add_command(init_db_command)
     app.register_blueprint(project_bp)
+
+    # Registrér auth-controlleren, så Flask kan finde registrerings-endpointet.
+    app.register_blueprint(auth_bp)
 
     # Et GET-request til denne adresse kalder health().
     @app.get("/api/health")
