@@ -38,6 +38,12 @@ def show_inquiry(project_id: int) -> None:
             if not isinstance(message, str):
                 raise TypeError("Uventet svar")
             st.success(message)
+            # Gemningen er lykkedes, selv hvis kvitteringsmailen ikke kunne sendes.
+            if result.get("email_status", {}).get("investor") != "accepted":
+                st.warning(
+                    "Din henvendelse er gemt, men vi kunne ikke bekræfte "
+                    "afsendelsen af kvitteringsmailen. Du behøver ikke indsende igen."
+                )
         except httpx.HTTPStatusError as error:
             status = error.response.status_code
             if status in (400, 404, 409):

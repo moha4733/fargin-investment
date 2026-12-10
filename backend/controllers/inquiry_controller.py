@@ -22,7 +22,7 @@ def create_inquiry():
     if not isinstance(data, dict):
         return {"error": "Du skal sende et JSON-objekt."}, 400
     try:
-        inquiry_id = submit_inquiry(
+        inquiry_id, email_status = submit_inquiry(
             user.bruger_id,
             data.get("projekt_id"),
             data.get("navn"),
@@ -36,9 +36,10 @@ def create_inquiry():
     except InquiryConflictError as error:
         return {"error": str(error)}, 409
 
-    # Kvittering på skærmen. E-mailintegration tilføjes i et senere trin.
+    # 201 handler om gemningen. Mailstatus oplyses separat.
     return {
         "henvendelse_id": inquiry_id,
+        "email_status": email_status,
         "message": "Tak! Din henvendelse er gemt. Vi kontakter dig. "
         "Henvendelsen er uforpligtende og reserverer ikke en plads.",
     }, 201

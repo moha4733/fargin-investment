@@ -39,7 +39,7 @@ Ved login skal passwords kontrolleres mod hashes. Streamlit-klienten skal senere
 
 Interesseformularen sender `projekt_id`, `navn`, `email` og valgfri `telefon`. Ifølge ER-diagrammet gemmes kontaktdata på brugeren, så gemning af kontaktdata og henvendelse skal ske i samme transaktion. Bruger-id hentes fra sessionen. En henvendelse ændrer aldrig pladsantallet.
 
-Admin sender `status` ved opfølgning og `optagede_pladser` ved ændring af pladser. Projektbilleder følger med projektdetaljerne; der er ikke behov for et separat billed-API nu. E-mailafsendelse sker senere som del af behandling af en henvendelse, ikke gennem et selvstændigt offentligt endpoint.
+Admin sender `status` ved opfølgning og `optagede_pladser` ved ændring af pladser. Projektbilleder følger med projektdetaljerne; der er ikke behov for et separat billed-API nu. E-mailafsendelse sker efter gemning som del af behandling af en henvendelse, ikke gennem et selvstændigt offentligt endpoint.
 
 `GET /api/projects` returnerer `forsidebillede` som en sti relativ til `frontend/assets/` eller `null`. `GET /api/projects/<project_id>` returnerer `billeder` som en liste. Hvert element har `filsti` (relativ til samme mappe), `billedtype` og `alt_tekst`. Projekter uden billeder får en tom liste.
 
@@ -81,6 +81,6 @@ Kræver en gyldig login-session. Input er `projekt_id` (heltal), `navn`, `email`
 
 Flow: Streamlit-formular → `api_client.send_inquiry` → inquiry-controller → inquiry-service → inquiry-repository → SQLite.
 
-Kontaktoplysninger og henvendelse gemmes i samme transaktion. Kontaktoplysningerne opdaterer brugerprofilen, inklusive login-e-mailen. Ved en fejl gemmes ingen af ændringerne. Henvendelsen får status `ny` og oprettelsestidspunkt fra databasen. Pladsantallet ændres aldrig, og der sendes endnu ikke e-mail.
+Kontaktoplysninger og henvendelse gemmes i samme transaktion. Kontaktoplysningerne opdaterer brugerprofilen, inklusive login-e-mailen. Ved en fejl gemmes ingen af ændringerne. Henvendelsen får status `ny` og oprettelsestidspunkt fra databasen. Pladsantallet ændres aldrig. Efter commit forsøges separate e-mails til investoren og Fargin Investment. Mailfejl ændrer ikke gemningen. Svaret indeholder også `email_status` for begge modtagere; se [mailvejledningen](email.md).
 
 I Streamlit vælger brugeren **Se projekt** og udfylder **Bed om at blive kontaktet**. Navn og e-mail er udfyldt fra profilen, og telefonnummer er valgfrit. Kvitteringen vises på skærmen efter en vellykket indsendelse.

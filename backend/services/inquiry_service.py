@@ -3,6 +3,7 @@ import sqlite3
 from backend.repositories.inquiry_repository import create_inquiry, inquiry_exists
 from backend.repositories.project_repository import get_open_project_by_id
 from backend.repositories.user_repository import get_user_by_email
+from backend.services.email_service import send_inquiry_emails
 
 
 class InquiryConflictError(Exception):
@@ -13,7 +14,9 @@ class ProjectNotFoundError(Exception):
     """Projektet findes ikke eller er ikke åbent."""
 
 
-def submit_inquiry(bruger_id, projekt_id, navn, email, telefon=None) -> int:
+def submit_inquiry(
+    bruger_id, projekt_id, navn, email, telefon=None
+) -> tuple[int, dict]:
     # Bruger-id kommer fra sessionen. Resten valideres før gemning.
     if type(projekt_id) is not int or projekt_id < 1:
         raise ValueError("Vælg et gyldigt projekt.")
@@ -31,7 +34,8 @@ def submit_inquiry(bruger_id, projekt_id, navn, email, telefon=None) -> int:
             raise ValueError("Telefonnummer skal være tekst.")
         telefon = telefon.strip() or None
 
-    if get_open_project_by_id(projekt_id) is None:
+    project = get_open_project_by_id(projekt_id)
+    if project is None:
         raise ProjectNotFoundError("Projektet findes ikke eller er ikke åbent.")
     if inquiry_exists(bruger_id, projekt_id):
         raise InquiryConflictError("Du har allerede sendt en henvendelse om projektet.")
@@ -40,7 +44,7 @@ def submit_inquiry(bruger_id, projekt_id, navn, email, telefon=None) -> int:
         raise InquiryConflictError("E-mailen bruges allerede af en anden bruger.")
 
     try:
-        return create_inquiry(bruger_id, projekt_id, navn.strip(), email, telefon)
+        inquiry_id = create_inquiry(bruger_id, projekt_id, navn.strip(), email, telefon)
     except sqlite3.IntegrityError as error:
         # Databasen beskytter også mod to samtidige indsendelser.
         if inquiry_exists(bruger_id, projekt_id):
@@ -53,3 +57,10 @@ def submit_inquiry(bruger_id, projekt_id, navn, email, telefon=None) -> int:
                 "E-mailen bruges allerede af en anden bruger."
             ) from error
         raise
+
+    # Repositoryet har committed, før nogen mail sendes.
+    # Mailfejl ændrer ikke den gemte henvendelse eller opfølgningsstatus.
+    email_status = send_inquiry_emails(
+        inquiry_id, project.title, navn.strip(), email, telefon
+    )
+    return inquiry_id, email_status
