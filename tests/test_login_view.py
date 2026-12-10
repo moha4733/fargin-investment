@@ -51,7 +51,9 @@ def test_login_form_with_real_backend(server_url):
         try:
             assert not app.header
             submit(app, "test@example.com", "TestPassword123!")
-            assert "Test Investor" in app.success[0].value
+            assert any("Test Investor" in item.value for item in app.caption)
+            assert not any(tab.label == "Opret bruger" for tab in app.tabs)
+            assert not any(button.label == "Test forbindelse" for button in app.button)
             assert "Åbne projekter" in [heading.value for heading in app.header]
             assert any("6 af 10" in item.value for item in app.markdown)
             assert not other.header
@@ -75,7 +77,7 @@ def test_login_form_with_real_backend(server_url):
             assert other_client.get(f"{server_url}/api/auth/me").status_code == 401
             app.run()
             assert app.session_state.api_client is client
-            assert "Test Investor" in app.success[0].value
+            assert any("Test Investor" in item.value for item in app.caption)
             next(
                 button for button in app.button if button.label == "Log ud"
             ).click().run()
@@ -237,7 +239,7 @@ def test_register_form_and_login(server_url):
             submit_registration(app)
             assert "allerede registreret" in app.error[0].value
             submit(app, "new@example.com", "TestPassword123!")
-            assert "Ny Investor" in app.success[0].value
+            assert any("Ny Investor" in item.value for item in app.caption)
             response = app.session_state.api_client.get(f"{server_url}/api/auth/me")
             assert response.status_code == 200
             assert response.json()["user"]["telefon"] is None
@@ -333,7 +335,7 @@ def test_me_offline_does_not_show_stale_profile(server_url):
             next(
                 button for button in app.button if button.label == "Prøv igen"
             ).click().run()
-            assert "Test Investor" in app.success[0].value
+            assert any("Test Investor" in item.value for item in app.caption)
         finally:
             client.close()
 

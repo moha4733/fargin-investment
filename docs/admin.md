@@ -1,6 +1,6 @@
 # Administration
 
-Adminpanelet vises nederst i Streamlit for en bruger med rollen `admin`. Flask kontrollerer rollen fra databasen ved hvert admin-request. Det er derfor ikke nok at ændre frontend eller sende `rolle: admin` i JSON.
+Brugere med rollen `admin` starter i adminpanelet. **Investorpladser** og **Investorhenvendelser** vises i hver sin boks ved siden af hinanden på brede skærme og under hinanden på smalle skærme. Hver boks viser nøgletal og lader brugeren vælge ét projekt eller én henvendelse ad gangen. Flask kontrollerer rollen fra databasen ved hvert admin-request. Det er derfor ikke nok at ændre frontend eller sende `rolle: admin` i JSON.
 
 ## Endpoints
 
@@ -51,6 +51,8 @@ Afslut med `exit()`, og genindlæs Streamlit. Denne lokale handling er bevidst i
 
 ## Afprøvning
 
-Genstart Flask efter kodeændringer. Log ind som admin, og se administrationen nederst på siden. Hvis listen er tom, vises en besked; projekternes pladser kan stadig ændres. Henvendelser kan indsendes gennem interesseformularen, når PR #12 er merged. Denne branch kan testes uafhængigt af PR #12.
+Genstart Flask efter kodeændringer. Log ind som admin. Administrationen vises med det samme. Vælg **Projekter** for at se projektoversigten; interesseformularen vises kun for investorer. Hvis listen er tom, vises en besked; projekternes pladser kan stadig ændres. Henvendelser kan indsendes gennem interesseformularen, når PR #12 er merged. Denne branch kan testes uafhængigt af PR #12.
 
 `tests/test_admin.py` bruger midlertidige konti, henvendelser og databaser. Testene dækker rollebeskyttelse, ændret/slettet adminrolle, status, pladsgrænser, ugyldige requests, tom oversigt og Streamlit-forløbet. Testkontoen findes ikke i jeres lokale database.
+
+Loginstatus og logout vises kompakt øverst til højre på brede skærme. Fanen **Opret bruger** vises kun før login. Forbindelsestesten er fjernet fra brugergrænsefladen.
