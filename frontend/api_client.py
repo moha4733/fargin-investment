@@ -19,6 +19,12 @@ def get_projects(client: httpx.Client) -> list[dict]:
     return response.json()
 
 
+def get_project(client: httpx.Client, project_id: int) -> dict:
+    response = client.get(f"{API_URL}/api/projects/{project_id}", timeout=5.0)
+    response.raise_for_status()
+    return response.json()
+
+
 def login(client: httpx.Client, email: str, password: str) -> dict:
     # Brug samme klient, så Flask-sessionens cookie huskes efter login.
     response = client.post(

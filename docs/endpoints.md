@@ -41,6 +41,8 @@ Interesseformularen sender `projekt_id`, `navn`, `email` og valgfri `telefon`. I
 
 Admin sender `status` ved opfølgning og `optagede_pladser` ved ændring af pladser. Projektbilleder følger med projektdetaljerne; der er ikke behov for et separat billed-API nu. E-mailafsendelse sker senere som del af behandling af en henvendelse, ikke gennem et selvstændigt offentligt endpoint.
 
+`GET /api/projects` returnerer `forsidebillede` som en sti relativ til `frontend/assets/` eller `null`. `GET /api/projects/<project_id>` returnerer `billeder` som en liste. Hvert element har `filsti` (relativ til samme mappe), `billedtype` og `alt_tekst`. Projekter uden billeder får en tom liste.
+
 Betalinger og oprettelse/sletning af projekter er ikke en del af dette endpoint-skelet.
 
 ## Brugeroprettelse: POST /api/auth/register

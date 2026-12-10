@@ -27,11 +27,11 @@ def test_init_db_preserves_existing_data(app):
             for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
         assert tables == {"bruger", "projekt", "henvendelse", "projektbillede"}
-        project = db.execute("SELECT * FROM projekt WHERE projekt_id = 1").fetchone()
-        assert project["minimum_ore"] == 25000000
-        assert project["pladser_i_alt"] - project["optagede_pladser"] == 3
+        project = db.execute("SELECT * FROM projekt WHERE projekt_id = 5").fetchone()
+        assert project["minimum_ore"] == 17500000
+        assert project["pladser_i_alt"] - project["optagede_pladser"] == 6
         # Denne ændring skal bevares, når init-db køres igen.
-        db.execute("UPDATE projekt SET optagede_pladser = 6 WHERE projekt_id = 1")
+        db.execute("UPDATE projekt SET optagede_pladser = 6 WHERE projekt_id = 5")
         db.commit()
         projekter_foer = (
             get_db().execute("SELECT * FROM projekt ORDER BY projekt_id").fetchall()
@@ -66,16 +66,21 @@ def test_constraints_and_inquiry_does_not_reserve_place(app):
             "INSERT INTO bruger (navn, email, password_hash) VALUES (?, ?, ?)",
             ("Test", "test@example.com", "test-only-placeholder"),
         )
-        db.execute("INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (1, 1)")
+        db.execute("INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (1, 5)")
         db.commit()
-        assert db.execute("SELECT optagede_pladser FROM projekt").fetchone()[0] == 5
+        assert (
+            db.execute(
+                "SELECT optagede_pladser FROM projekt WHERE projekt_id = 5"
+            ).fetchone()[0]
+            == 4
+        )
         # Databasen skal afvise dubletter, ugyldige relationer og værdier.
         invalid_queries = [
-            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (1, 1)",
-            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (999, 1)",
+            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (1, 5)",
+            "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (999, 5)",
             "INSERT INTO henvendelse (bruger_id, projekt_id) VALUES (1, 999)",
-            "UPDATE projekt SET optagede_pladser = 9 WHERE projekt_id = 1",
-            "UPDATE projekt SET minimum_ore = 0 WHERE projekt_id = 1",
+            "UPDATE projekt SET optagede_pladser = 11 WHERE projekt_id = 5",
+            "UPDATE projekt SET minimum_ore = 0 WHERE projekt_id = 5",
             "UPDATE bruger SET rolle = 'ukendt' WHERE bruger_id = 1",
         ]
         for query in invalid_queries:
@@ -93,7 +98,7 @@ def test_health_still_works(app):
 
 
 def test_project_details_requires_login(app):
-    response = app.test_client().get("/api/projects/1")
+    response = app.test_client().get("/api/projects/5")
     assert response.status_code == 401
     assert response.get_json() == {"error": "Du skal være logget ind"}
 
@@ -104,23 +109,30 @@ def test_project_details_returns_fields_for_open_project(app):
     with client.session_transaction() as session:
         session["bruger_id"] = 1
 
-    response = client.get("/api/projects/1")
+    response = client.get("/api/projects/5")
     assert response.status_code == 200
     with app.app_context():
-        row = get_db().execute("SELECT * FROM projekt WHERE projekt_id = 1").fetchone()
+        db = get_db()
+        row = db.execute("SELECT * FROM projekt WHERE projekt_id = 5").fetchone()
+        billeder = db.execute(
+            "SELECT filsti, billedtype, alt_tekst FROM projektbillede WHERE projekt_id = 5 ORDER BY billede_id"
+        ).fetchall()
+
+    assert len(billeder) == 3
 
     assert response.get_json() == {
-        "project_id": 1,
-        "title": "Ejendomsprojekt i Hvidovre",
-        "beliggenhed": "Hvidovre",
+        "project_id": 5,
+        "title": "Fra slidt murstensejendom til moderne byhus",
+        "beliggenhed": "Esbjerg",
         "beskrivelse": row["beskrivelse"],
-        "minimum_ore": 25000000,
+        "minimum_ore": 17500000,
         "loebetid_maaneder": 36,
-        "pladser_i_alt": 8,
-        "ledige_pladser": 3,
+        "pladser_i_alt": 10,
+        "ledige_pladser": 6,
         "afkastscenarie": row["afkastscenarie"],
         "risici": row["risici"],
         "salgsvilkaar": row["salgsvilkaar"],
+        "billeder": [dict(billede) for billede in billeder],
     }
 
 
@@ -132,10 +144,10 @@ def test_project_details_returns_404_for_missing_and_closed_project(app):
 
     with app.app_context():
         db = get_db()
-        db.execute("UPDATE projekt SET status = 'lukket' WHERE projekt_id = 1")
+        db.execute("UPDATE projekt SET status = 'lukket' WHERE projekt_id = 5")
         db.commit()
 
-    for project_id in (1, 99999):
+    for project_id in (5, 99999):
         response = client.get(f"/api/projects/{project_id}")
         assert response.status_code == 404
         assert response.get_json() == {"error": "Projektet blev ikke fundet"}
