@@ -2,6 +2,7 @@ from pathlib import Path
 
 from flask import Flask
 
+from backend.controllers.project_controller import project_bp
 from backend.db import close_db, init_db_command
 
 
@@ -16,6 +17,7 @@ def create_app() -> Flask:
     app.teardown_appcontext(close_db)
     # Registrér init-db, så vi kan oprette databasen fra terminalen.
     app.cli.add_command(init_db_command)
+    app.register_blueprint(project_bp)
 
     # Et GET-request til denne adresse kalder health().
     @app.get("/api/health")
