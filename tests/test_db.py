@@ -33,11 +33,14 @@ def test_init_db_preserves_existing_data(app):
         # Denne ændring skal bevares, når init-db køres igen.
         db.execute("UPDATE projekt SET optagede_pladser = 6 WHERE projekt_id = 1")
         db.commit()
+        projekter_foer = (
+            get_db().execute("SELECT * FROM projekt ORDER BY projekt_id").fetchall()
+        )
     result = app.test_cli_runner().invoke(args=["init-db"])
     assert result.exit_code == 0, result.output
     with app.app_context():
-        rows = get_db().execute("SELECT optagede_pladser FROM projekt").fetchall()
-        assert len(rows) == 1
+        rows = get_db().execute("SELECT * FROM projekt ORDER BY projekt_id").fetchall()
+        assert rows == projekter_foer
         assert rows[0]["optagede_pladser"] == 6
 
 

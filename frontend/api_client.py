@@ -17,3 +17,40 @@ def get_projects(client: httpx.Client) -> list[dict]:
     response = client.get(f"{API_URL}/api/projects", timeout=5.0)
     response.raise_for_status()
     return response.json()
+
+
+def login(client: httpx.Client, email: str, password: str) -> dict:
+    # Brug samme klient, så Flask-sessionens cookie huskes efter login.
+    response = client.post(
+        f"{API_URL}/api/auth/login",
+        json={"email": email, "password": password},
+        timeout=5.0,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def register(navn: str, email: str, password: str, telefon: str | None = None) -> dict:
+    # Registrering kræver ingen session. Backend bestemmer rolle og id.
+    response = httpx.post(
+        f"{API_URL}/api/auth/register",
+        json={"navn": navn, "email": email, "password": password, "telefon": telefon},
+        timeout=5.0,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def get_current_user(client: httpx.Client) -> dict:
+    # Flask bruger klientens cookie til at finde den aktuelle bruger.
+    response = client.get(f"{API_URL}/api/auth/me", timeout=5.0)
+    response.raise_for_status()
+    return response.json()
+
+
+def logout(client: httpx.Client) -> None:
+    # Bed Flask om at afslutte sessionen.
+    response = client.post(f"{API_URL}/api/auth/logout", timeout=5.0)
+    # 401 betyder, at sessionen allerede er ugyldig.
+    if response.status_code != 401:
+        response.raise_for_status()

@@ -1,0 +1,265 @@
+from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
+
+import httpx
+import pytest
+from streamlit.testing.v1 import AppTest
+from werkzeug.serving import make_server
+
+from backend import create_app
+from backend.services.auth_service import register_user
+from frontend import api_client
+
+
+@pytest.fixture
+def server_url(tmp_path):
+    # Start en rigtig Flask-server med en midlertidig database.
+    app = create_app()
+    app.config.update(TESTING=True, DATABASE=str(tmp_path / "login.sqlite"))
+    assert app.test_cli_runner().invoke(args=["init-db"]).exit_code == 0
+    with app.app_context():
+        register_user("Test Investor", "test@example.com", "TestPassword123!")
+    server = make_server("127.0.0.1", 0, app)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def submit(app, email, password):
+    app.text_input[0].set_value(email)
+    app.text_input[1].set_value(password)
+    app.button[0].click().run()
+    assert not app.exception
+
+
+def test_login_form_with_real_backend(server_url):
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        other = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        client = app.session_state.api_client
+        other_client = other.session_state.api_client
+        try:
+            assert not app.header
+            submit(app, "test@example.com", "TestPassword123!")
+            assert "Test Investor" in app.success[0].value
+            assert "Åbne projekter" in [heading.value for heading in app.header]
+            assert any("3 af 8" in item.value for item in app.markdown)
+            assert not other.header
+            app.button(key="se-projekt-1").click().run()
+            assert not app.exception
+            assert "Ejendomsprojekt i Hvidovre" in [
+                heading.value for heading in app.header
+            ]
+            next(
+                button
+                for button in app.button
+                if button.label == "Tilbage til projekter"
+            ).click().run()
+            assert not app.exception
+            assert "Åbne projekter" in [heading.value for heading in app.header]
+            # Samme klient kan bruge cookien til at hente aktuel bruger.
+            assert client.get(f"{server_url}/api/auth/me").status_code == 200
+            assert other_client.get(f"{server_url}/api/auth/me").status_code == 401
+            app.run()
+            assert app.session_state.api_client is client
+            assert "Test Investor" in app.success[0].value
+            next(
+                button for button in app.button if button.label == "Log ud"
+            ).click().run()
+            assert "Du er logget ud" in app.success[0].value
+            assert not app.header
+            assert client.get(f"{server_url}/api/auth/me").status_code == 401
+            submit(app, "test@example.com", "forkert")
+            assert "Forkert e-mail" in app.error[0].value
+            assert len(app.success) == 0
+            assert client.get(f"{server_url}/api/auth/me").status_code == 401
+        finally:
+            client.close()
+            other_client.close()
+
+
+def test_empty_input():
+    app = AppTest.from_file(
+        Path(__file__).resolve().parents[1] / "frontend/main.py"
+    ).run()
+    try:
+        with patch("frontend.views.login.login") as login:
+            submit(app, "", "")
+            login.assert_not_called()
+            assert "Udfyld" in app.error[0].value
+    finally:
+        app.session_state.api_client.close()
+
+
+def test_backend_unavailable():
+    app = AppTest.from_file(
+        Path(__file__).resolve().parents[1] / "frontend/main.py"
+    ).run()
+    try:
+        with patch(
+            "frontend.views.login.login", side_effect=httpx.ConnectError("offline")
+        ):
+            submit(app, "test@example.com", "TestPassword123!")
+            assert "Kan ikke kontakte" in app.error[0].value
+    finally:
+        app.session_state.api_client.close()
+
+
+def submit_registration(
+    app, email="new@example.com", password="TestPassword123!", navn="Ny Investor"
+):
+    app.text_input(key="register_navn").set_value(navn)
+    app.text_input(key="register_email").set_value(email)
+    app.text_input(key="register_password").set_value(password)
+    next(
+        button for button in app.button if button.label == "Opret bruger"
+    ).click().run()
+    assert not app.exception
+
+
+def test_register_form_and_login(server_url):
+    # Hele forløbet går fra Streamlit gennem httpx til en rigtig Flask-server.
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        try:
+            submit_registration(app)
+            assert "Din bruger er oprettet" in app.success[0].value
+            submit_registration(app)
+            assert "allerede registreret" in app.error[0].value
+            submit(app, "new@example.com", "TestPassword123!")
+            assert "Ny Investor" in app.success[0].value
+            response = app.session_state.api_client.get(f"{server_url}/api/auth/me")
+            assert response.status_code == 200
+            assert response.json()["user"]["telefon"] is None
+        finally:
+            app.session_state.api_client.close()
+
+
+@pytest.mark.parametrize(
+    "navn,password,message",
+    [
+        ("", "TestPassword123!", "Udfyld"),
+        ("Test", "kort", "mindst 8 tegn"),
+    ],
+)
+def test_registration_validation(navn, password, message):
+    app = AppTest.from_file(
+        Path(__file__).resolve().parents[1] / "frontend/main.py"
+    ).run()
+    try:
+        with patch("frontend.views.register.register") as register:
+            submit_registration(app, navn=navn, password=password)
+            register.assert_not_called()
+            assert message in app.error[0].value
+    finally:
+        app.session_state.api_client.close()
+
+
+def test_registration_bad_email(server_url):
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        try:
+            submit_registration(app, email="ugyldig")
+            assert "e-mailens format" in app.error[0].value
+        finally:
+            app.session_state.api_client.close()
+
+
+def test_registration_offline():
+    app = AppTest.from_file(
+        Path(__file__).resolve().parents[1] / "frontend/main.py"
+    ).run()
+    try:
+        with patch(
+            "frontend.views.register.register",
+            side_effect=httpx.ConnectError("offline"),
+        ):
+            submit_registration(app)
+            assert "Kan ikke kontakte" in app.error[0].value
+    finally:
+        app.session_state.api_client.close()
+
+
+def test_invalid_session_returns_to_login(server_url):
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        client = app.session_state.api_client
+        try:
+            submit(app, "test@example.com", "TestPassword123!")
+            client.cookies.clear()
+            client.cookies.set("session", "invalid-signature")
+            app.run()
+            assert not app.exception
+            assert "session er udløbet" in app.info[0].value
+            assert not any(button.label == "Log ud" for button in app.button)
+            assert any(button.label == "Log ind" for button in app.button)
+            assert "user" not in app.session_state
+        finally:
+            client.close()
+
+
+def test_me_offline_does_not_show_stale_profile(server_url):
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        client = app.session_state.api_client
+        try:
+            submit(app, "test@example.com", "TestPassword123!")
+            with patch(
+                "frontend.views.login.get_current_user",
+                side_effect=httpx.ConnectError("offline"),
+            ):
+                app.run()
+                assert not app.exception
+                assert "loginstatus" in app.error[0].value
+                assert "user" not in app.session_state
+                assert len(app.success) == 0
+            # Cookien bevares, så brugeren kan prøve igen efter netværksfejlen.
+            next(
+                button for button in app.button if button.label == "Prøv igen"
+            ).click().run()
+            assert "Test Investor" in app.success[0].value
+        finally:
+            client.close()
+
+
+def test_logout_failure_can_be_retried(server_url):
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        client = app.session_state.api_client
+        try:
+            submit(app, "test@example.com", "TestPassword123!")
+            with patch(
+                "frontend.views.login.logout", side_effect=httpx.ConnectError("offline")
+            ):
+                next(
+                    button for button in app.button if button.label == "Log ud"
+                ).click().run()
+                assert "Kunne ikke logge ud" in app.error[0].value
+                assert client.cookies
+            next(
+                button for button in app.button if button.label == "Log ud"
+            ).click().run()
+            assert "Du er logget ud" in app.success[0].value
+            assert not client.cookies
+        finally:
+            client.close()

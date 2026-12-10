@@ -89,3 +89,17 @@ Se [projektstrukturen](docs/projektstruktur.md), [ER-diagrammet](docs/er-diagram
 - En henvendelse skal være gemt og synlig for JM, selv hvis e-mailafsendelsen fejler.
 
 API-nøgler skal opbevares i miljøvariabler og må ikke lægges i Git.
+
+
+## Login og session
+
+Auth-API'et har registrering, login, logout og aktuel bruger. Login kræver JSON med `email` og `password`. Brug samme HTTP-klient og dens cookies til efterfølgende kald til `/api/auth/me` og `/api/auth/logout`. Streamlit har en loginformular i `frontend/views/login.py`. Hver bruger har sin egen `httpx.Client` i `st.session_state`, så cookies ikke deles mellem brugere. Formularen kræver en bruger oprettet via registrerings-API’et. Fanen **Opret bruger** viser registreringsformularen fra `frontend/views/register.py`. Efter oprettelse kan brugeren logge ind under **Log ind**. Når klienten har en sessionscookie, kontrolleres login via `/api/auth/me` ved hver Streamlit-kørsel. En ugyldig session viser loginformularen igen. **Log ud** kalder `/api/auth/logout` og rydder cookies og profiloplysninger.
+
+Flask bruger `SECRET_KEY` fra miljøet til at underskrive session-cookies. Uden variablen genereres en tilfældig nøgle ved opstart, så lokale logins bortfalder ved genstart. Ved flere serverprocesser skal de dele samme nøgle. Sæt nøglen i miljøet før opstart, eksempelvis i terminalen:
+
+```bash
+export SECRET_KEY="$(uv run python -c 'import secrets; print(secrets.token_hex(32))')"
+uv run flask --app backend run --port 5001
+```
+
+Gem aldrig nøglen i Git. Ved HTTPS sættes også `COOKIE_SECURE=1`. Logout rydder klientens cookie; løsningen har endnu ikke serverbaseret tilbagekaldelse af kopierede sessionscookies.

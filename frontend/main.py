@@ -2,11 +2,21 @@ import httpx
 import streamlit as st
 
 from frontend.api_client import get_health, get_projects
+from frontend.views.login import show_login
 from frontend.views.projects import show_project_details, show_projects
+from frontend.views.register import show_register
 
 st.set_page_config(page_title="Fargin Investment")
 st.title("Fargin Investment")
-st.write("Vi tester forbindelsen til backenden.")
+# Hver fane viser sin egen formular fra views-mappen.
+login_tab, register_tab = st.tabs(["Log ind", "Opret bruger"])
+with login_tab:
+    show_login()
+with register_tab:
+    show_register()
+
+st.divider()
+st.caption("Kontrollér forbindelsen til backenden")
 
 if st.button("Test forbindelse"):
     try:
@@ -26,7 +36,8 @@ if st.button("Test forbindelse"):
 
 client = st.session_state.get("api_client")
 
-if client is None:
+if client is None or "user" not in st.session_state:
+    st.session_state.pop("valgt_projekt_id", None)
     st.info("Log ind for at se åbne projekter.")
 else:
     try:
