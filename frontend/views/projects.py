@@ -31,8 +31,5 @@ def show_projects(projects):
 def show_project_details(project):
     st.header(project["title"])
     st.write(f"Beliggenhed: {project['beliggenhed']}")
-
-    # Fjern valget, så oversigten vises igen.
-    if st.button("Tilbage til projekter"):
-        st.session_state.pop("valgt_projekt_id", None)
-        st.rerun()
+    st.write(project["beskrivelse"])
+    st.write(f"Løbetid: {project['loebetid_maaneder']} måneder")

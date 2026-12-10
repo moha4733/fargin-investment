@@ -60,6 +60,9 @@ def test_login_form_with_real_backend(server_url):
             assert "Ejendomsprojekt i Hvidovre" in [
                 heading.value for heading in app.header
             ]
+            detaljer = [item.value for item in app.markdown]
+            assert "Fiktivt projekt med planlagt byggeri af nye boliger." in detaljer
+            assert "Løbetid: 36 måneder" in detaljer
             next(
                 button
                 for button in app.button
@@ -86,6 +89,29 @@ def test_login_form_with_real_backend(server_url):
         finally:
             client.close()
             other_client.close()
+
+
+def test_missing_project_can_return_to_overview(server_url):
+    with patch.object(api_client, "API_URL", server_url):
+        app = AppTest.from_file(
+            Path(__file__).resolve().parents[1] / "frontend/main.py"
+        ).run()
+        try:
+            submit(app, "test@example.com", "TestPassword123!")
+            app.session_state["valgt_projekt_id"] = 99999
+            app.run()
+            assert not app.exception
+            assert app.error[0].value == "Projektet er ikke længere tilgængeligt."
+
+            next(
+                button
+                for button in app.button
+                if button.label == "Tilbage til projekter"
+            ).click().run()
+            assert not app.exception
+            assert "Åbne projekter" in [heading.value for heading in app.header]
+        finally:
+            app.session_state.api_client.close()
 
 
 def test_empty_input():
