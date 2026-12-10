@@ -103,3 +103,12 @@ uv run flask --app backend run --port 5001
 ```
 
 Gem aldrig nøglen i Git. Ved HTTPS sættes også `COOKIE_SECURE=1`. Logout rydder klientens cookie; løsningen har endnu ikke serverbaseret tilbagekaldelse af kopierede sessionscookies.
+
+
+## Bed om at blive kontaktet
+
+Log ind, vælg **Se projekt**, og udfyld formularen **Bed om at blive kontaktet**. En henvendelse er uforpligtende og reserverer ingen plads. Der kan gemmes én henvendelse pr. bruger pr. projekt.
+
+Kontaktoplysningerne opdaterer din brugerprofil. Hvis du ændrer e-mail, skal den nye e-mail bruges ved næste login. Kvitteringen vises på skærmen; e-mailafsendelse kommer senere.
+
+`tests/test_inquiries.py` tester API, loginbeskyttelse, validering, dubletter, samlet gemning og uændret pladsantal. En Streamlit-test gennemfører indsendelsen via en rigtig Flask-testserver med en midlertidig database.

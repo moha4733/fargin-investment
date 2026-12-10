@@ -1,5 +1,7 @@
 import streamlit as st
 
+from frontend.views.inquiry import show_inquiry
+
 
 def show_projects(projects):
     st.header("Åbne projekter")
@@ -36,3 +38,6 @@ def show_project_details(project):
     if st.button("Tilbage til projekter"):
         st.session_state.pop("valgt_projekt_id", None)
         st.rerun()
+
+    # Formularen gælder det projekt, brugeren har åbnet.
+    show_inquiry(project["project_id"])

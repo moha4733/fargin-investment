@@ -1,6 +1,6 @@
 # API-endpoints til fælles livekodning
 
-`GET /api/health` og de fire auth-endpoints er implementeret. Projekt-, henvendelses- og admin-endpoints er stadig planer og ikke registreret i Flask. Auth bruger en signeret session-cookie; login returnerer 200, ugyldigt input 400 og forkert login eller manglende session 401. Logout kræver en gyldig session.
+`GET /api/health`, auth-endpoints, projektoversigt, projektdetaljer og `POST /api/inquiries` er implementeret. Admin-endpoints er stadig planer. Auth bruger en signeret session-cookie; login returnerer 200, ugyldigt input 400 og forkert login eller manglende session 401. Logout kræver en gyldig session.
 
 | Metode | URL | Formål | Planlagt adgang |
 | --- | --- | --- | --- |
@@ -65,3 +65,20 @@ Kommandoen viser kun eksisterende routes, ikke de planlagte endpoints ovenfor.
 ```bash
 uv run flask --app backend routes
 ```
+
+
+## Interessehenvendelse: POST /api/inquiries
+
+Kræver en gyldig login-session. Input er `projekt_id` (heltal), `navn`, `email` og valgfri `telefon`. Backend henter bruger-id fra sessionen; et bruger-id i JSON ignoreres. Projektet skal være åbent.
+
+- `201`: henvendelsen er gemt; svaret indeholder `henvendelse_id` og en kvittering.
+- `400`: ugyldigt input eller JSON.
+- `401`: manglende eller ugyldig login-session.
+- `404`: projektet findes ikke eller er ikke åbent.
+- `409`: brugeren har allerede henvendt sig om projektet, eller e-mailen tilhører en anden bruger.
+
+Flow: Streamlit-formular → `api_client.send_inquiry` → inquiry-controller → inquiry-service → inquiry-repository → SQLite.
+
+Kontaktoplysninger og henvendelse gemmes i samme transaktion. Kontaktoplysningerne opdaterer brugerprofilen, inklusive login-e-mailen. Ved en fejl gemmes ingen af ændringerne. Henvendelsen får status `ny` og oprettelsestidspunkt fra databasen. Pladsantallet ændres aldrig, og der sendes endnu ikke e-mail.
+
+I Streamlit vælger brugeren **Se projekt** og udfylder **Bed om at blive kontaktet**. Navn og e-mail er udfyldt fra profilen, og telefonnummer er valgfrit. Kvitteringen vises på skærmen efter en vellykket indsendelse.
