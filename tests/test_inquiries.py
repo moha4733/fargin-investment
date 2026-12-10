@@ -39,7 +39,7 @@ def client(app):
 
 
 def payload(**changes):
-    data = {"projekt_id": 1, "navn": "Nyt navn", "email": "investor@example.com"}
+    data = {"projekt_id": 5, "navn": "Nyt navn", "email": "investor@example.com"}
     data.update(changes)
     return data
 
@@ -48,7 +48,7 @@ def test_save_confirmation_and_no_reserved_place(app, client):
     with app.app_context():
         before = (
             get_db()
-            .execute("SELECT optagede_pladser FROM projekt WHERE projekt_id = 1")
+            .execute("SELECT optagede_pladser FROM projekt WHERE projekt_id = 5")
             .fetchone()[0]
         )
     response = client.post(
@@ -65,7 +65,7 @@ def test_save_confirmation_and_no_reserved_place(app, client):
         assert inquiry["henvendelse_id"] == response.json["henvendelse_id"]
         assert (
             db.execute(
-                "SELECT optagede_pladser FROM projekt WHERE projekt_id = 1"
+                "SELECT optagede_pladser FROM projekt WHERE projekt_id = 5"
             ).fetchone()[0]
             == before
         )
@@ -90,7 +90,7 @@ def test_duplicate_does_not_change_profile(app, client):
         )
         # Selv en dublet direkte i repositoryet skal rulle profilændringen tilbage.
         with pytest.raises(sqlite3.IntegrityError):
-            create_inquiry(1, 1, "Forkert", "investor@example.com", None)
+            create_inquiry(1, 5, "Forkert", "investor@example.com", None)
         assert (
             db.execute("SELECT navn FROM bruger WHERE bruger_id = 1").fetchone()[0]
             == "Nyt navn"
@@ -137,7 +137,7 @@ def test_unavailable_project(app, client):
     )
     with app.app_context():
         db = get_db()
-        db.execute("UPDATE projekt SET status = 'lukket' WHERE projekt_id = 1")
+        db.execute("UPDATE projekt SET status = 'lukket' WHERE projekt_id = 5")
         db.commit()
     assert client.post("/api/inquiries", json=payload()).status_code == 404
 
@@ -169,7 +169,7 @@ def test_form_full_flow(app):
             view.text_input[0].set_value("investor@example.com")
             view.text_input[1].set_value("TestPassword123!")
             next(b for b in view.button if b.label == "Log ind").click().run()
-            view.button(key="se-projekt-1").click().run()
+            view.button(key="se-projekt-5").click().run(timeout=10)
             assert not view.exception
             assert any(s.value == "Bed om at blive kontaktet" for s in view.subheader)
             next(b for b in view.button if b.label == "Send henvendelse").click().run()

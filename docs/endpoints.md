@@ -1,6 +1,6 @@
 # API-endpoints til fælles livekodning
 
-`GET /api/health`, auth-endpoints, projektoversigt, projektdetaljer og `POST /api/inquiries` er implementeret. Admin-endpoints er stadig planer. Auth bruger en signeret session-cookie; login returnerer 200, ugyldigt input 400 og forkert login eller manglende session 401. Logout kræver en gyldig session.
+`GET /api/health`, auth, projektoversigt, projektdetaljer, `POST /api/inquiries` og de tre admin-endpoints er implementeret. Auth bruger en signeret session-cookie. Admin-endpoints kontrollerer brugerens aktuelle adminrolle i databasen. Se [adminvejledningen](admin.md).
 
 | Metode | URL | Formål | Planlagt adgang |
 | --- | --- | --- | --- |
@@ -40,6 +40,8 @@ Ved login skal passwords kontrolleres mod hashes. Streamlit-klienten skal senere
 Interesseformularen sender `projekt_id`, `navn`, `email` og valgfri `telefon`. Ifølge ER-diagrammet gemmes kontaktdata på brugeren, så gemning af kontaktdata og henvendelse skal ske i samme transaktion. Bruger-id hentes fra sessionen. En henvendelse ændrer aldrig pladsantallet.
 
 Admin sender `status` ved opfølgning og `optagede_pladser` ved ændring af pladser. Projektbilleder følger med projektdetaljerne; der er ikke behov for et separat billed-API nu. E-mailafsendelse sker efter gemning som del af behandling af en henvendelse, ikke gennem et selvstændigt offentligt endpoint.
+
+`GET /api/projects` returnerer `forsidebillede` som en sti relativ til `frontend/assets/` eller `null`. `GET /api/projects/<project_id>` returnerer `billeder` som en liste. Hvert element har `filsti` (relativ til samme mappe), `billedtype` og `alt_tekst`. Projekter uden billeder får en tom liste.
 
 Betalinger og oprettelse/sletning af projekter er ikke en del af dette endpoint-skelet.
 

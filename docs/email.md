@@ -49,12 +49,10 @@ Eksempel på feltet `email_status` i svaret fra `POST /api/inquiries`:
 
 Streamlit viser fortsat kvitteringen for gemning. Hvis investorens mail ikke er bekræftet accepteret, vises en særskilt besked om, at henvendelsen allerede er gemt og ikke skal indsendes igen.
 
-Mailfejl logges med henvendelses-id og modtagertype (`investor` eller `fargin`), uden API-nøgle eller kontaktdata. Henvendelsen bevarer status `ny`, så den kan følges op gennem adminpanelet fra PR #13, når den er integreret. Mailstatus er ikke et nyt databasefelt og vises ikke i adminpanelet i dette trin.
+Mailfejl logges med henvendelses-id og modtagertype (`investor` eller `fargin`), uden API-nøgle eller kontaktdata. Henvendelsen bevarer status `ny`, så den kan følges op gennem [adminpanelet](admin.md). Mailstatus gemmes ikke og vises ikke i adminpanelet.
 
 Løsningen sender synkront efter gemning og har ingen baggrundskø, webhooks eller automatisk genafsendelse. Et processtop efter gemning kan derfor efterlade en henvendelse uden mail. Opfølgning sker via den gemte henvendelse og logs. En dubletindsendelse giver 409 og sender ikke mails igen.
 
 ## Tests
 
 `tests/test_inquiry_emails.py` simulerer Resend og kontrollerer rækkefølge, separate modtagere, delvise fejl, timeout, manglende opsætning, ugyldigt svar og bevarede data. Tests bruger en separat SQLite-forbindelse til at bekræfte commit før afsendelse. `tests/conftest.py` fjerner mailmiljøvariabler under test, så jeres rigtige nøgle ikke bruges. Ingen rigtige mails sendes i testene.
-
-Denne branch bygger videre på `feat/inquiry-form` (PR #12), da den oprindelige main endnu ikke indeholder indsendelsesfunktionen.

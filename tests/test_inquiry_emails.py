@@ -41,7 +41,7 @@ def client(app):
 
 
 def inquiry(client, **changes):
-    data = {"projekt_id": 1, "navn": "Investor", "email": "investor@example.com"}
+    data = {"projekt_id": 5, "navn": "Investor", "email": "investor@example.com"}
     data.update(changes)
     return client.post("/api/inquiries", json=data)
 
@@ -92,7 +92,7 @@ def test_mail_failure_preserves_inquiry(app, client, outcomes, expected, caplog)
     with app.app_context():
         before = (
             get_db()
-            .execute("SELECT optagede_pladser FROM projekt WHERE projekt_id = 1")
+            .execute("SELECT optagede_pladser FROM projekt WHERE projekt_id = 5")
             .fetchone()[0]
         )
     with patch(
@@ -110,7 +110,7 @@ def test_mail_failure_preserves_inquiry(app, client, outcomes, expected, caplog)
         assert row["henvendelse_id"] == result.json["henvendelse_id"]
         assert (
             db.execute(
-                "SELECT optagede_pladser FROM projekt WHERE projekt_id = 1"
+                "SELECT optagede_pladser FROM projekt WHERE projekt_id = 5"
             ).fetchone()[0]
             == before
         )
