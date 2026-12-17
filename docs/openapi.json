@@ -1,0 +1,1129 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Fargin Investment API",
+    "version": "0.1.0",
+    "description": "REST-API til den fiktive ejendomsinvesteringsplatform. Login sætter en signeret Flask-cookie ved navn session. Beskyttede kald skal bruge samme HTTP-session som login."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5001",
+      "description": "Lokal Flask-backend"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Drift"
+    },
+    {
+      "name": "Login"
+    },
+    {
+      "name": "Projekter"
+    },
+    {
+      "name": "Henvendelser"
+    },
+    {
+      "name": "Administration"
+    }
+  ],
+  "security": [
+    {
+      "cookieAuth": []
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Drift"
+        ],
+        "operationId": "health",
+        "summary": "Kontrollér at Flask svarer",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "API’et svarer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "operationId": "register",
+        "summary": "Opret en investorkonto",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Brugeren er oprettet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldigt JSON eller input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-mailen er allerede registreret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "operationId": "login",
+        "summary": "Log ind",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Brugeren er logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sætter eller rydder Flask-sessionens cookie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldigt JSON eller input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Forkert e-mail eller password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "operationId": "logout",
+        "summary": "Log ud",
+        "responses": {
+          "200": {
+            "description": "Sessionen er afsluttet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sætter eller rydder Flask-sessionens cookie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessionen mangler eller er ugyldig.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "operationId": "getCurrentUser",
+        "summary": "Hent den aktuelle bruger",
+        "responses": {
+          "200": {
+            "description": "Brugerens aktuelle profil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessionen mangler eller er ugyldig.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "Projekter"
+        ],
+        "operationId": "listProjects",
+        "summary": "Hent åbne projekter",
+        "responses": {
+          "200": {
+            "description": "Liste over åbne projekter, eventuelt tom.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessionen mangler eller er ugyldig.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}": {
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 5
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Projekter"
+        ],
+        "operationId": "getProject",
+        "summary": "Hent detaljer om ét åbent projekt",
+        "responses": {
+          "200": {
+            "description": "Projekt, afkastscenarie, risici, salgsvilkår og billeder.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessionen mangler eller er ugyldig.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Projektet findes ikke eller er lukket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inquiries": {
+      "post": {
+        "tags": [
+          "Henvendelser"
+        ],
+        "operationId": "createInquiry",
+        "summary": "Send en uforpligtende henvendelse",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InquiryRequest"
+              }
+            }
+          }
+        },
+        "description": "Opdaterer brugerens kontaktdata og gemmer henvendelsen i samme transaktion. Henvendelsen reserverer ingen pladser. Mail forsøges efter gemning.",
+        "responses": {
+          "201": {
+            "description": "Henvendelsen er gemt. Mailstatus oplyses for begge modtagere.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InquiryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldigt JSON eller input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessionen mangler eller er ugyldig.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Projektet findes ikke eller er lukket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Dublet eller e-mailen tilhører en anden bruger.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/inquiries": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "getAdminOverview",
+        "summary": "Hent henvendelses- og projektoverblik",
+        "responses": {
+          "200": {
+            "description": "Henvendelser og projekter til pladsredigering.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessionen mangler eller er ugyldig.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brugeren har ikke administratorrollen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/inquiries/{inquiry_id}": {
+      "parameters": [
+        {
+          "name": "inquiry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          }
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "updateInquiryStatus",
+        "summary": "Opdatér status for en henvendelse",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InquiryStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status er gemt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldigt JSON eller input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessionen mangler eller er ugyldig.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brugeren har ikke administratorrollen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Henvendelsen findes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/projects/{project_id}/places": {
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 5
+          }
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "updateOccupiedPlaces",
+        "summary": "Opdatér antal optagede pladser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OccupiedPlacesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pladsantallet er gemt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldigt JSON eller input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessionen mangler eller er ugyldig.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brugeren har ikke administratorrollen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Projektet findes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "Signeret cookie fra POST /api/auth/login. Admin-routes kræver desuden rollen admin."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "navn",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "navn": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Test Investor"
+          },
+          "email": {
+            "type": "string",
+            "example": "investor@example.invalid"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "format": "password",
+            "example": "EksempelPass123!"
+          },
+          "telefon": {
+            "type": "string",
+            "nullable": true,
+            "example": "+45 12345678"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "investor@example.invalid"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "example": "EksempelPass123!"
+          }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "required": [
+          "message",
+          "user"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "user": {
+            "type": "object",
+            "required": [
+              "navn",
+              "email",
+              "rolle"
+            ],
+            "properties": {
+              "navn": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string",
+                "example": "investor@example.invalid"
+              },
+              "rolle": {
+                "type": "string",
+                "enum": [
+                  "investor",
+                  "admin"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "CurrentUserResponse": {
+        "type": "object",
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "object",
+            "required": [
+              "navn",
+              "email",
+              "rolle",
+              "telefon"
+            ],
+            "properties": {
+              "navn": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string",
+                "example": "investor@example.invalid"
+              },
+              "rolle": {
+                "type": "string",
+                "enum": [
+                  "investor",
+                  "admin"
+                ]
+              },
+              "telefon": {
+                "type": "string",
+                "nullable": true,
+                "example": "+45 12345678"
+              }
+            }
+          }
+        }
+      },
+      "ProjectSummary": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "title",
+          "beliggenhed",
+          "beskrivelse",
+          "minimum_ore",
+          "forventet_afkast_promille",
+          "pladser_i_alt",
+          "ledige_pladser",
+          "forsidebillede"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "beliggenhed": {
+            "type": "string"
+          },
+          "beskrivelse": {
+            "type": "string"
+          },
+          "minimum_ore": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimumsinvestering i danske øre.",
+            "example": 75000000
+          },
+          "forventet_afkast_promille": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Forventet årligt afkast i promille. Tallene er fiktive.",
+            "example": 42
+          },
+          "pladser_i_alt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ledige_pladser": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "forsidebillede": {
+            "type": "string",
+            "nullable": true,
+            "example": "projects/aarhus/foer.jpg"
+          }
+        }
+      },
+      "ProjectDetails": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "title",
+          "beliggenhed",
+          "beskrivelse",
+          "minimum_ore",
+          "forventet_afkast_promille",
+          "pladser_i_alt",
+          "ledige_pladser",
+          "afkastscenarie",
+          "risici",
+          "salgsvilkaar",
+          "billeder"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "beliggenhed": {
+            "type": "string"
+          },
+          "beskrivelse": {
+            "type": "string"
+          },
+          "minimum_ore": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimumsinvestering i danske øre.",
+            "example": 75000000
+          },
+          "forventet_afkast_promille": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Forventet årligt afkast i promille. Tallene er fiktive.",
+            "example": 42
+          },
+          "pladser_i_alt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ledige_pladser": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "afkastscenarie": {
+            "type": "string"
+          },
+          "risici": {
+            "type": "string"
+          },
+          "salgsvilkaar": {
+            "type": "string"
+          },
+          "billeder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectImage"
+            }
+          }
+        }
+      },
+      "ProjectImage": {
+        "type": "object",
+        "required": [
+          "filsti",
+          "billedtype",
+          "alt_tekst"
+        ],
+        "properties": {
+          "filsti": {
+            "type": "string",
+            "description": "Sti relativ til frontend/assets/.",
+            "example": "projects/aarhus/efter.jpg"
+          },
+          "billedtype": {
+            "type": "string",
+            "enum": [
+              "grund",
+              "planlagt_byggeri"
+            ]
+          },
+          "alt_tekst": {
+            "type": "string"
+          }
+        }
+      },
+      "InquiryRequest": {
+        "type": "object",
+        "required": [
+          "projekt_id",
+          "navn",
+          "email"
+        ],
+        "properties": {
+          "projekt_id": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 5
+          },
+          "navn": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Test Investor"
+          },
+          "email": {
+            "type": "string",
+            "example": "investor@example.invalid"
+          },
+          "telefon": {
+            "type": "string",
+            "nullable": true,
+            "example": "+45 12345678"
+          }
+        }
+      },
+      "InquiryResponse": {
+        "type": "object",
+        "required": [
+          "henvendelse_id",
+          "message",
+          "email_status"
+        ],
+        "properties": {
+          "henvendelse_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "message": {
+            "type": "string"
+          },
+          "email_status": {
+            "type": "object",
+            "required": [
+              "investor",
+              "fargin"
+            ],
+            "properties": {
+              "investor": {
+                "type": "string",
+                "enum": [
+                  "accepted",
+                  "failed",
+                  "not_configured"
+                ]
+              },
+              "fargin": {
+                "type": "string",
+                "enum": [
+                  "accepted",
+                  "failed",
+                  "not_configured"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "AdminInquiry": {
+        "type": "object",
+        "required": [
+          "henvendelse_id",
+          "projekt_id",
+          "status",
+          "oprettet_dato",
+          "navn",
+          "email",
+          "telefon",
+          "titel"
+        ],
+        "properties": {
+          "henvendelse_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "projekt_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ny",
+              "kontaktet",
+              "afsluttet"
+            ]
+          },
+          "oprettet_dato": {
+            "type": "string",
+            "example": "2026-12-17 10:00:00"
+          },
+          "navn": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "example": "investor@example.invalid"
+          },
+          "telefon": {
+            "type": "string",
+            "nullable": true,
+            "example": "+45 12345678"
+          },
+          "titel": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminProject": {
+        "type": "object",
+        "required": [
+          "projekt_id",
+          "titel",
+          "status",
+          "pladser_i_alt",
+          "optagede_pladser"
+        ],
+        "properties": {
+          "projekt_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "titel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "kladde",
+              "aabent",
+              "lukket"
+            ]
+          },
+          "pladser_i_alt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "optagede_pladser": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "AdminOverview": {
+        "type": "object",
+        "required": [
+          "inquiries",
+          "projects"
+        ],
+        "properties": {
+          "inquiries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminInquiry"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminProject"
+            }
+          }
+        }
+      },
+      "InquiryStatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ny",
+              "kontaktet",
+              "afsluttet"
+            ],
+            "example": "kontaktet"
+          }
+        }
+      },
+      "OccupiedPlacesRequest": {
+        "type": "object",
+        "required": [
+          "optagede_pladser"
+        ],
+        "properties": {
+          "optagede_pladser": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Heltal mellem 0 og projektets samlede pladsantal.",
+            "example": 6
+          }
+        }
+      }
+    }
+  }
+}
