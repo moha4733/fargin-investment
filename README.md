@@ -117,6 +117,8 @@ Testene bruger midlertidige databaser og ændrer ikke din lokale database.
 
 Se [API-endpoints](docs/endpoints.md) for alle routes, adgangskrav, input og svar.
 
+[Se alle 11 endpoints i Swagger](docs/swagger-endpoints.png). OpenAPI-filen kan importeres i Swagger Editor. [Hent OpenAPI-filen](docs/openapi.json)
+
 ## Arkitektur
 
 Streamlit er vores View og kalder Flask REST API gennem httpx. Flasks routes fungerer som controllers. Controllers bruger services, når der er forretningslogik at samle, og repositories håndterer kommunikationen med SQLite. Models beskriver dataobjekterne.
