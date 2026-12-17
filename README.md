@@ -2,11 +2,48 @@
 
 Python-eksamensprojekt på datamatikeruddannelsen, udviklet af to studerende.
 
-Fargin Investment er en fiktiv ejendomsinvesteringsplatform. Investorer skal kunne logge ind, se et ejendomsprojekt i Hvidovre og indsende en uforpligtende interesseformular. Administratoren (JM) skal kunne følge op på henvendelser og manuelt opdatere antallet af ledige investorpladser.
+Fargin Investment er en fiktiv ejendomsinvesteringsplatform. Investorer kan oprette en konto, logge ind, se seks fiktive ejendomsprojekter med billeder og forventet afkast og sende en uforpligtende henvendelse om et projekt. Administratoren (JM) kan følge op på henvendelser og manuelt opdatere antallet af ledige investorpladser.
+
+## Kom hurtigt i gang med Docker
+
+Det kræver kun [Docker Desktop](https://www.docker.com/products/docker-desktop/) (eller Docker Engine med Compose). Python og uv skal ikke installeres.
+
+```bash
+git clone https://github.com/moha4733/fargin-investment.git
+cd fargin-investment
+docker compose up --build
+```
+
+Åbn http://localhost:8501, når terminalen viser, at Streamlit kører. Første opstart tager et par minutter, fordi imaget bygges.
+
+1. Vælg fanen **Opret bruger**, og opret en konto.
+2. Log ind. Du ser projektoversigten og kan åbne et projekt og sende en henvendelse.
+3. Gør kontoen til administrator for at se adminpanelet. Kør i en ny terminal i samme mappe:
+
+   ```bash
+   docker compose exec backend flask --app backend make-admin din@email.dk
+   ```
+
+   Log ud og ind igen. Administratoren starter i **Administration** og kan skifte til **Projekter**.
+
+Backendens API svarer på http://localhost:5001/api/health.
+
+| Handling | Kommando |
+| --- | --- |
+| Start i baggrunden | `docker compose up --build -d` |
+| Se log | `docker compose logs -f` |
+| Stop (data bevares) | `docker compose down` |
+| Stop og slet databasen | `docker compose down -v` |
+
+Compose starter to containere fra samme image: `backend` (Flask på port 5001) og `frontend` (Streamlit på port 8501). Backenden kører `init-db` ved hver start, så databasen oprettes eller migreres automatisk med eksempelprojekterne. SQLite-filen ligger i volumet `fargin-data` og overlever genstart. Frontend kalder backenden via `API_URL=http://backend:5001`.
+
+Er port 8501 eller 5001 optaget, kan andre porte vælges: `FRONTEND_PORT=8601 BACKEND_PORT=5101 docker compose up --build`.
+
+En `.env` er valgfri. Uden den virker alt undtagen afsendelse af e-mails, og logins nulstilles ved genstart af backenden. Se [Login og session](#login-og-session) og [E-mail med Resend](#e-mail-med-resend).
 
 ## Status
 
-Den indledende planlægning og pakkestruktur er oprettet. En minimal Flask-backend kan startes og svarer på `GET /api/health`. En minimal Streamlit-side kan teste forbindelsen til backenden gennem httpx. SQLite kan initialiseres med fire tabeller og et fiktivt eksempelprojekt. Login og øvrige funktioner er endnu ikke implementeret.
+Alle planlagte funktioner er implementeret: registrering, login og logout med session-cookie, projektoversigt og projektdetaljer med billeder, interesseformular med e-mailkvittering via Resend og adminpanel med opfølgning på henvendelser og pladser. Hele platformen kan startes med Docker Compose. Projekterne og deres tal er fiktive.
 
 ## Valgte teknologier
 
@@ -22,9 +59,11 @@ Den indledende planlægning og pakkestruktur er oprettet. En minimal Flask-backe
 
 Flask, Streamlit og httpx er deklareret i `pyproject.toml`, og pytest og Ruff er deklareret som udviklingsdependencies. SQLite understøttes af Pythons standardbibliotek.
 
+## Lokal udvikling uden Docker
+
 Installer projektets dependencies med `uv sync`. Det opretter et lokalt virtuelt miljø i `.venv/` og bruger versionerne fra `uv.lock`.
 
-## Opret den lokale database
+### Opret den lokale database
 
 Kør fra projektets rodmappe efter `uv sync`:
 
@@ -34,7 +73,35 @@ uv run flask --app backend init-db
 
 Kommandoen opretter `instance/fargin.sqlite`, kører `backend/schema.sql` og indlæser `backend/seed.sql`. Hver udvikler har sin egen lokale database; databasefilen er udelukket fra Git.
 
-Kommandoen kan køres igen uden at slette data eller duplikere eksempelprojektet. Den ændrer ikke eksisterende tabeldefinitioner, hvis schemaet senere ændres.
+Kommandoen kan køres igen uden at slette brugere, henvendelser eller pladsændringer. Den migrerer også ældre databaser, hvor projekttabellen havde `loebetid_maaneder` i stedet for `forventet_afkast_promille`, og opdaterer beløb og afkast på eksempelprojekterne.
+
+### Start backenden
+
+```bash
+uv run flask --app backend run --port 5001
+```
+
+Åbn http://127.0.0.1:5001/api/health i browseren. Svaret skal være `{"status":"ok"}`. Endpointet viser, at Flask-appen svarer; det kontrollerer ikke database eller eksterne tjenester.
+
+Stop serveren med `Ctrl+C` i terminalen.
+
+### Start frontenden
+
+Lad Flask køre, og åbn en anden terminal i projektets rodmappe:
+
+```bash
+uv run python -m streamlit run frontend/main.py
+```
+
+Åbn http://localhost:8501 og log ind eller opret en bruger. Frontend bruger `http://127.0.0.1:5001` som backend, medmindre miljøvariablen `API_URL` siger andet. Loginstatus og logout vises øverst til højre. Administratorer starter i et overblik med separate bokse til investorpladser og henvendelser; investorer ser projektoversigten.
+
+### Opret en administrator
+
+Registrér først kontoen i Streamlit, og kør derefter:
+
+```bash
+uv run flask --app backend make-admin din@email.dk
+```
 
 ## Test
 
@@ -44,33 +111,11 @@ uv run ruff check backend frontend tests
 uv run ruff format --check backend frontend tests
 ```
 
-Databasetestene bruger midlertidige databaser og ændrer ikke din lokale database.
+Testene bruger midlertidige databaser og ændrer ikke din lokale database.
 
-## Start backenden lokalt
+## Endpoints
 
-Efter `uv sync` kan backenden startes fra projektets rodmappe:
-
-```bash
-uv run flask --app backend run --port 5001
-```
-
-Åbn http://127.0.0.1:5001/api/health i browseren. Svaret skal være `{"status":"ok"}`. Endpointet viser, at Flask-appen svarer; det kontrollerer endnu ikke database eller eksterne tjenester.
-
-Stop serveren med `Ctrl+C` i terminalen.
-
-## Start frontenden lokalt
-
-Lad Flask køre, og åbn en anden terminal i projektets rodmappe:
-
-```bash
-uv run python -m streamlit run frontend/main.py
-```
-
-Åbn http://localhost:8501 og log ind eller opret en bruger. Loginstatus og logout vises øverst. Administratorer starter i et overblik med separate bokse til investorpladser og henvendelser; investorer ser projektoversigten.
-
-## Planlagte endpoints
-
-Se [API-endpoints og livekodningsrækkefølge](docs/endpoints.md). Controllerfilerne indeholder kun en import. De planlagte endpoints skal vi selv implementere under fælles livekodning.
+Se [API-endpoints](docs/endpoints.md) for alle routes, adgangskrav, input og svar.
 
 ## Arkitektur
 

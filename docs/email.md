@@ -24,7 +24,11 @@ FARGIN_EMAIL='jeres-modtageradresse@dit-domaene.dk'
 
 Brug en afsender, som din Resend-konto tillader; opsæt et verificeret afsenderdomæne til rigtig afsendelse. Testkonti kan have modtagerbegrænsninger. Brug kun adresser, I selv har godkendt til testen.
 
-`.env` er udelukket fra Git. Del aldrig nøglen i chat, commits eller screenshots. Flask indlæser ikke automatisk denne fil i vores opsætning; eksportér variablerne i terminalen før opstart. For en `.env` med shell-kompatible værdier (som eksemplet ovenfor):
+`.env` er udelukket fra Git og fra Docker-imaget. Del aldrig nøglen i chat, commits eller screenshots.
+
+Med Docker Compose indlæses `.env` automatisk i backend-containeren, hvis filen findes. Genstart med `docker compose up -d`, efter du har ændret den.
+
+Uden Docker indlæser Flask ikke selv filen; eksportér variablerne i terminalen før opstart. For en `.env` med shell-kompatible værdier (som eksemplet ovenfor):
 
 ```bash
 set -a

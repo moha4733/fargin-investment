@@ -1,7 +1,9 @@
+import os
+
 import httpx
 
-# Adressen på vores lokale Flask-backend.
-API_URL = "http://127.0.0.1:5001"
+# Adressen på Flask-backenden. Docker Compose sætter API_URL til backend-servicen.
+API_URL = os.environ.get("API_URL", "http://127.0.0.1:5001")
 
 
 def get_health() -> dict[str, str]:
